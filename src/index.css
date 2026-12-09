@@ -1,0 +1,85 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=DM+Sans:opsz,wght@9..40,400..800&family=Manrope:wght@800&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --font-wordmark: 'Manrope', system-ui, sans-serif;
+  --font-script: 'Caveat', cursive;
+  --color-cream: #faf8f2;
+  --color-card: #f4f1e6;
+  --color-ink: #443320;
+  --color-accent: #754b3d;
+  --color-espresso: #453421;
+  --color-amber: #ffc671;
+  --radius-2xl: 20px;
+  --ease-fluid: cubic-bezier(.22, 1, .36, 1);
+  --animate-arrive: arrive 420ms var(--ease-fluid) both;
+  --animate-stage-in: stage-in 760ms var(--ease-fluid) backwards;
+  --animate-coach-shot: coach-shot 880ms var(--ease-fluid) both;
+
+  @keyframes arrive {
+    from { opacity: 0.75; transform: translateY(9px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes stage-in {
+    from { opacity: 0.55; transform: translateY(22px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes coach-shot {
+    from { opacity: 0.4; transform: scale(1.075); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cinematic {
+      view-timeline-name: --ascended-scene;
+    }
+
+    .cinematic-photo {
+      animation: drift linear both;
+      animation-timeline: --ascended-scene;
+    }
+
+    @keyframes drift {
+      from { transform: translateY(-4%) scale(1.16); }
+      to { transform: translateY(4%) scale(1.04); }
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

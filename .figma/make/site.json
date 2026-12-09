@@ -1,0 +1,10 @@
+{
+  "description": "An AI personal trainer for people ready to start working out, offering guided sessions, personalized coaching, and affordable yearly or monthly plans.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
