@@ -129,7 +129,7 @@ const workoutOptions = [
 ] as const
 
 const questions = [
-  ['Is the first week really free?', 'Yes. Build your plan and explore Ascended for seven days. We don’t ask for a card to begin.'],
+  ['Is the first week really free?', 'Yes. Build your plan and explore Ascended for seven days. A card is required to start your free week.'],
   ['Do I need a gym or lifting experience?', 'No. You can try a session with a full gym, a pair of dumbbells, or just your bodyweight. Choose “Learn the basics” for fewer sets and reps.'],
   ['What’s included in both plans?', 'Both plans are designed to include workouts tailored to your setup, plain-English exercise guides, and coaching that adjusts after you log a session.'],
   ['How does billing compare?', 'Yearly is $59.99 billed once a year, equivalent to about $5 a month. Monthly is $9.99 billed each month.'],
@@ -330,7 +330,7 @@ export default function App() {
             <p className="text-sm leading-relaxed text-accent">$59.99 billed once a year<br />or $9.99 month to month</p>
           </div>
           {cta(`${dark} mt-5 w-full sm:w-auto`)}
-          <p className="mt-3 flex items-center gap-2 text-sm text-accent"><Icon name="check" size={16} /> Seven days free. No card needed to begin.</p>
+          <p className="mt-3 flex items-center gap-2 text-sm text-accent"><Icon name="check" size={16} /> Seven days free. Card required to begin.</p>
           <button type="button" onClick={() => setProductDemo(true)} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-accent/40 underline-offset-4 sm:hidden">Open Ascended <Icon name="arrow" size={16} /></button>
         </div>
 
@@ -628,7 +628,7 @@ export default function App() {
           <div className="text-center">
             <p className={`${eyebrow} justify-center text-accent`}><Icon name="spark" size={14} /> Simple pricing</p>
             <h2 id="pricing-title" className={`${heading} mt-4`}>Your first week is free.</h2>
-            <p className="mx-auto mt-4 max-w-[470px] text-base leading-relaxed text-accent">Seven days to experience your plan, coaching, recovery, nutrition, and movement guidance. No card needed to begin.</p>
+            <p className="mx-auto mt-4 max-w-[470px] text-base leading-relaxed text-accent">Seven days to experience your plan, coaching, recovery, nutrition, and movement guidance. A card is required to begin.</p>
             <ul aria-label="Included in both plans" className="mt-6 flex flex-wrap justify-center gap-2.5">
               {['Workouts tailored to your setup', 'Exercise form guides', 'Progress-based adjustments'].map(benefit => <li key={benefit} className="inline-flex items-center gap-2 rounded-full bg-cream px-3.5 py-2 text-sm font-medium"><Icon name="check" size={15} /> {benefit}</li>)}
             </ul>
