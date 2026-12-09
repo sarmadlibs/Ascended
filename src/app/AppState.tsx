@@ -213,10 +213,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setProfile(hydratedProfile)
     setProgram(hydratedProgram)
     setLogs(hydratedLogs)
+    // Upload migrated progress before finishing sign-in so a quick reload can't drop it; failed uploads are retried by the save effects.
+    const [profileUpload, programUpload, logsUpload] = await Promise.allSettled([
+      migrateProfile ? backend.putProfile(hydratedProfile) : null,
+      migrateProgram ? backend.putProgram(hydratedProgram) : null,
+      migrateLogs ? backend.postLogs(hydratedLogs) : null,
+    ])
     saved.current = {
-      profile: migrateProfile ? '' : JSON.stringify(hydratedProfile),
-      program: migrateProgram ? '' : JSON.stringify(hydratedProgram),
-      logs: migrateLogs ? '' : JSON.stringify(hydratedLogs),
+      profile: profileUpload.status === 'rejected' ? '' : JSON.stringify(hydratedProfile),
+      program: programUpload.status === 'rejected' ? '' : JSON.stringify(hydratedProgram),
+      logs: logsUpload.status === 'rejected' ? '' : JSON.stringify(hydratedLogs),
     }
     remoteReady.current = true
     setAuthError('')
