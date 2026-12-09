@@ -90,6 +90,13 @@ async function request<T>(path: string, init: RequestInit = {}, authenticated = 
   return data as T
 }
 
+// GET /profile, /program and /logs answer { [kind]: document | null }.
+async function getDocument<T>(kind: 'profile' | 'program' | 'logs'): Promise<Partial<T>> {
+  const data = await request<Partial<Record<typeof kind, unknown>>>(`/${kind}`, {}, true)
+  const document = data[kind]
+  return document && typeof document === 'object' ? document as Partial<T> : {}
+}
+
 export const backend = {
   config: () => request<BackendConfig>('/config'),
   signup: (email: string, password: string) => request<TokenResponse>('/signup', {
@@ -102,17 +109,17 @@ export const backend = {
   }),
   signout: () => request<{ ok?: true }>('/signout', { method: 'POST' }, true),
   me: () => request<Account>('/me', {}, true),
-  getProfile: () => request<Partial<ProfilePayload>>('/profile', {}, true),
+  getProfile: () => getDocument<ProfilePayload>('profile'),
   putProfile: (profile: ProfilePayload) => request<ProfilePayload | { ok: true }>('/profile', {
     method: 'PUT',
     body: JSON.stringify({ profile }),
   }, true),
-  getProgram: () => request<Partial<ProgramPayload>>('/program', {}, true),
+  getProgram: () => getDocument<ProgramPayload>('program'),
   putProgram: (program: ProgramPayload) => request<ProgramPayload | { ok: true }>('/program', {
     method: 'PUT',
     body: JSON.stringify({ program }),
   }, true),
-  getLogs: () => request<Partial<LogsPayload>>('/logs', {}, true),
+  getLogs: () => getDocument<LogsPayload>('logs'),
   postLogs: (logs: LogsPayload) => request<LogsPayload | { ok: true }>('/logs', {
     method: 'POST',
     body: JSON.stringify({ logs }),
@@ -138,5 +145,15 @@ export function consumeGoogleFragment() {
   if (!token && !error) return { token: null, error: null }
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
   if (token) storeToken(token)
-  return { token, error }
+  return { token, error: error ? googleErrorMessage(error) : null }
+}
+
+function googleErrorMessage(code: string) {
+  switch (code) {
+    case 'cancelled': return 'Google sign-in was cancelled.'
+    case 'conflict': return 'This email is already linked to a different Google account. Sign in with your email and password.'
+    case 'unverified': return 'Your Google email address is not verified yet. Verify it with Google, or sign in with email.'
+    case 'unavailable': return 'Google sign-in is not available right now. Sign in with email instead.'
+    default: return 'Google sign-in did not finish. Try again, or sign in with email.'
+  }
 }

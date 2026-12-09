@@ -228,7 +228,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    setUnauthorizedHandler(message => {
+    setUnauthorizedHandler(() => {
+      const message = 'Your session has ended. Sign in again to continue.'
       endSession(message)
       if (!window.location.pathname.startsWith('/auth')) {
         window.location.assign(`/auth?error=${encodeURIComponent(message)}`)
@@ -249,7 +250,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
     backend.config().then(setConfig).catch(error => setAuthError(error instanceof Error ? error.message : String(error)))
     if (google.token || getStoredToken()) {
-      hydrate().catch(error => endSession(error instanceof Error ? error.message : String(error)))
+      hydrate().catch(error => {
+        // Only a 401 ends the session; a network or server error keeps the token so a reload can retry.
+        if (error instanceof ApiError && error.status === 401) return
+        setAuthStatus('guest')
+        setAuthError(getErrorMessage(error))
+      })
     } else {
       setAuthStatus('guest')
     }
