@@ -16,7 +16,7 @@ const exerciseImages: Record<string, string> = {
 
 const exerciseSteps: Record<string, string[]> = {
   'goblet-squat': ['Hold one dumbbell upright against your chest.', 'Stand with your feet a little wider than your hips.', 'Sit down between your hips as low as feels steady.', 'Drive through your whole foot to stand tall.'],
-  'one-arm-row': ['Put one hand and knee on a bench, the dumbbell in your other hand.', 'Keep your back flat and let that arm hang straight down.', 'Pull your elbow toward your back pocket.', 'Lower slowly until your arm is straight again.'],
+  'one-arm-row': ['Hinge forward with one hand on your thigh or a sturdy chair, the dumbbell in your other hand.', 'Keep your back flat and let that arm hang straight down.', 'Pull your elbow toward your back pocket.', 'Lower slowly until your arm is straight again.'],
   'romanian-deadlift': ['Stand tall with the dumbbells in front of your thighs.', 'Soften your knees and push your hips back.', 'Slide the dumbbells down your legs until your hamstrings stretch.', 'Squeeze your glutes and stand back up.'],
   'floor-press': ['Lie on your back, knees bent, a dumbbell in each hand.', 'Rest your upper arms on the floor with the dumbbells above your elbows.', 'Press both dumbbells straight up over your chest.', 'Lower until your arms meet the floor softly, then press again.'],
 }
