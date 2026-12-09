@@ -154,6 +154,10 @@ export function AccountPage() {
   }
   async function logout() {
     setBillingError('')
+    if (authStatus !== 'authenticated') {
+      navigate('/auth')
+      return
+    }
     try {
       await signout()
       navigate('/auth', { replace: true })
