@@ -129,7 +129,7 @@ const workoutOptions = [
 ] as const
 
 const questions = [
-  ['Is the first workout really free?', 'Yes. Pick your goal and equipment, then try a sample session. We don’t ask for a card or start a subscription.'],
+  ['Is the first week really free?', 'Yes. Build your plan and explore Ascended for seven days. We don’t ask for a card to begin.'],
   ['Do I need a gym or lifting experience?', 'No. You can try a session with a full gym, a pair of dumbbells, or just your bodyweight. Choose “Learn the basics” for fewer sets and reps.'],
   ['What’s included in both plans?', 'Both plans are designed to include workouts tailored to your setup, plain-English exercise guides, and coaching that adjusts after you log a session.'],
   ['How does billing compare?', 'Yearly is $59.99 billed once a year, equivalent to about $5 a month. Monthly is $9.99 billed each month.'],
@@ -299,14 +299,14 @@ export default function App() {
 
   const launch = (plan?: Plan) => setOverlay({ type: 'start', plan })
   const showDemo = (index: number) => setOverlay({ type: 'demo', index })
-  const cta = (style = dark) => <button type="button" onClick={() => launch()} className={style}>Start my free workout <span className="transition-transform duration-300 ease-fluid motion-safe:group-hover:translate-x-1"><Icon name="arrow" size={18} /></span></button>
+  const cta = (style = dark) => <button type="button" onClick={() => launch()} className={style}>Start my free week <span className="transition-transform duration-300 ease-fluid motion-safe:group-hover:translate-x-1"><Icon name="arrow" size={18} /></span></button>
 
   if (productDemo) return <ProductDemo startAtTrainee={traineeCreator} onExit={() => { setProductDemo(false); setTraineeCreator(false) }} />
 
   return <>
     <header id="top" className="bg-cream">
       <button type="button" onClick={() => launch()} className="flex min-h-11 w-full flex-wrap items-center justify-center gap-x-2 bg-amber px-4 py-2 text-sm font-semibold text-espresso hover:bg-[#ffda9e]">
-        Your first workout is free <span className="inline-flex items-center gap-1.5">Try it <Icon name="arrow" size={15} /></span>
+        Your first week with us is free <span className="inline-flex items-center gap-1.5">Start now <Icon name="arrow" size={15} /></span>
       </button>
       <div className={`${wrap} flex h-16 items-center justify-between gap-2 sm:h-18`}>
         <Wordmark />
@@ -321,16 +321,16 @@ export default function App() {
       <section aria-labelledby="hero-title" className={`${wrap} pt-4 pb-8 sm:pt-7 sm:pb-10`}>
         <div className="grid items-center gap-8 sm:gap-12 lg:grid-cols-[1.02fr_1fr]">
         <div className="motion-safe:animate-stage-in">
-          <p className={`${eyebrow} w-fit rounded-full bg-card px-3 py-1.5 text-accent`}>Your AI personal trainer</p>
+          <p className={`${eyebrow} w-fit rounded-full bg-card px-3 py-1.5 text-accent`}>Your AI health and performance coach</p>
           <h1 id="hero-title" className="mt-5 text-balance text-[clamp(2.4rem,9vw,4.9rem)] font-medium leading-[1.06] tracking-[-0.046em] lg:text-[clamp(3.15rem,5.05vw,5.2rem)]">We don't assume you speak gym.</h1>
           <p className="mt-2 font-script text-[clamp(2.65rem,4.6vw,4.25rem)] font-bold leading-[1.08] text-accent">just. show. up.</p>
-          <p className="mt-4 max-w-[390px] text-base leading-relaxed lg:text-lg">Walk in knowing what to lift, how many reps to do, and how to do each move. Your AI coach makes the plan.</p>
+          <p className="mt-4 max-w-[430px] text-base leading-relaxed lg:text-lg">Training, mobility, nutrition, and recovery guidance shaped around the life and energy you actually have.</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="font-semibold leading-none"><span className="text-[clamp(2.75rem,4.5vw,3.6rem)] tracking-[-0.045em]">$5</span><span className="ml-1.5 text-base">/month</span></p>
             <p className="text-sm leading-relaxed text-accent">$59.99 billed once a year<br />or $9.99 month to month</p>
           </div>
           {cta(`${dark} mt-5 w-full sm:w-auto`)}
-          <p className="mt-3 flex items-center gap-2 text-sm text-accent"><Icon name="check" size={16} /> No card needed for your first workout.</p>
+          <p className="mt-3 flex items-center gap-2 text-sm text-accent"><Icon name="check" size={16} /> Seven days free. No card needed to begin.</p>
           <button type="button" onClick={() => setProductDemo(true)} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-accent/40 underline-offset-4 sm:hidden">Open Ascended <Icon name="arrow" size={16} /></button>
         </div>
 
@@ -424,7 +424,7 @@ export default function App() {
                   <p className="text-sm leading-relaxed text-accent">Give your character a name and personality, then pair them with the coaching style that keeps you moving.</p>
                 </form>
               </details>
-              <button type="button" onClick={() => { setWorkout(false); setDone([]); launch() }} className={`${dark} mt-3 w-full`}>Try a free workout with this coach <Icon name="arrow" size={18} /></button>
+              <button type="button" onClick={() => { setWorkout(false); setDone([]); launch() }} className={`${dark} mt-3 w-full`}>Start my free week with this coach <Icon name="arrow" size={18} /></button>
             </div>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -480,15 +480,15 @@ export default function App() {
       <section aria-labelledby="membership-title" className="bg-amber py-14 sm:py-20 lg:py-24">
         <div className={wrap} data-reveal>
           <div className="grid items-end gap-5 lg:grid-cols-[1fr_0.6fr]">
-            <div><p className={`${eyebrow} text-accent`}><Icon name="spark" size={15} /> Built for the long run</p><h2 id="membership-title" className={`${heading} mt-4 max-w-4xl`}>Useful today. More personal every week.</h2></div>
-            <p className="max-w-md text-base leading-relaxed">The subscription earns its place by learning, adapting, and giving you a reason to return—not by locking a static plan behind a paywall.</p>
+            <div><p className={`${eyebrow} text-accent`}><Icon name="spark" size={15} /> Beyond the workout</p><h2 id="membership-title" className={`${heading} mt-4 max-w-4xl`}>One system for the whole person.</h2></div>
+            <p className="max-w-md text-base leading-relaxed">Strength is only one part of feeling well. Ascended connects movement, food, recovery, and mindset so each recommendation supports the rest.</p>
           </div>
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ['01', 'Daily adaptation', 'Time, energy, and equipment change the next session without rebuilding your plan.'],
-              ['02', 'Weekly quests', 'Small, realistic objectives turn consistency into visible momentum and unlocks.'],
-              ['03', 'A trainee that evolves', 'Your character gains posture, equipment, and kit as your training behavior improves.'],
-              ['04', 'A coach that remembers', 'Check-ins and logged sessions shape the next recommendation and the tone of the nudge.'],
+              ['01', 'Train intelligently', 'Strength and cardio sessions adapt to your time, energy, equipment, and experience.'],
+              ['02', 'Eat with less friction', 'Practical meal structure, recovery fuel, and nutrition guidance without rigid food rules.'],
+              ['03', 'Move and recover', 'Mobility, stretching, and yoga flows help you feel better between harder sessions.'],
+              ['04', 'Reset your head', 'Stress check-ins, breathing prompts, and gentle routines support focus and mental recovery.'],
             ].map(([number, title, copy]) => <article key={number} className="flex min-h-56 flex-col rounded-2xl bg-cream p-5 sm:p-6"><span className="text-sm font-extrabold text-accent">{number}</span><h3 className="mt-auto text-2xl font-medium tracking-[-0.03em]">{title}</h3><p className="mt-3 text-sm leading-relaxed text-accent">{copy}</p></article>)}
           </div>
           <button type="button" onClick={() => setProductDemo(true)} className={`${dark} mt-6 w-full sm:w-auto`}>Explore the full product loop <Icon name="arrow" size={18} /></button>
@@ -618,7 +618,7 @@ export default function App() {
                 </ul>
               </div>
             </div>
-            <button type="button" onClick={() => { setEquipment(preview.equipment); setMinutes(preview.minutes); setGoal('Build strength'); setWorkout(false); setDone([]); launch() }} className={`${dark} mt-4 w-full sm:w-auto`}>Try this setup free <Icon name="arrow" size={18} /></button>
+            <button type="button" onClick={() => { setEquipment(preview.equipment); setMinutes(preview.minutes); setGoal('Build strength'); setWorkout(false); setDone([]); launch() }} className={`${dark} mt-4 w-full sm:w-auto`}>Use this for my free week <Icon name="arrow" size={18} /></button>
           </div>
         </div>
       </section>
@@ -627,8 +627,8 @@ export default function App() {
         <div className="mx-auto w-full max-w-[920px] px-6 sm:px-10 lg:px-12" data-reveal>
           <div className="text-center">
             <p className={`${eyebrow} justify-center text-accent`}><Icon name="spark" size={14} /> Simple pricing</p>
-            <h2 id="pricing-title" className={`${heading} mt-4`}>Try one workout free.</h2>
-            <p className="mx-auto mt-4 max-w-[470px] text-base leading-relaxed text-accent">See how it feels to walk in with a plan. No card needed to try it. Both plans include the same coaching.</p>
+            <h2 id="pricing-title" className={`${heading} mt-4`}>Your first week is free.</h2>
+            <p className="mx-auto mt-4 max-w-[470px] text-base leading-relaxed text-accent">Seven days to experience your plan, coaching, recovery, nutrition, and movement guidance. No card needed to begin.</p>
             <ul aria-label="Included in both plans" className="mt-6 flex flex-wrap justify-center gap-2.5">
               {['Workouts tailored to your setup', 'Exercise form guides', 'Progress-based adjustments'].map(benefit => <li key={benefit} className="inline-flex items-center gap-2 rounded-full bg-cream px-3.5 py-2 text-sm font-medium"><Icon name="check" size={15} /> {benefit}</li>)}
             </ul>

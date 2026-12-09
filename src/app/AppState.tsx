@@ -56,6 +56,8 @@ export const initialProgram: ProgramPayload = {
     { id: 'upper-steady', title: 'Upper body steady', category: 'Upper body', duration: 25, level: 'Intermediate', coach: 'Frank', image: '/images/coaches/frank-press.webp' },
     { id: 'low-energy', title: 'Low-energy day', category: 'Recovery', duration: 12, level: 'All levels', coach: 'Owen', image: '/images/coaches/owen-rest.webp' },
     { id: 'mobility', title: 'Move better', category: 'Mobility', duration: 18, level: 'All levels', coach: 'Maya', image: '/images/coaches/maya-lunge.webp' },
+    { id: 'yoga-reset', title: 'Slow flow reset', category: 'Yoga', duration: 15, level: 'All levels', coach: 'Maya', image: '/images/coaches/maya-run.webp' },
+    { id: 'stretch-release', title: 'Evening release', category: 'Stretching', duration: 10, level: 'All levels', coach: 'Frank', image: '/images/coaches/frank-stretch.webp' },
   ],
 }
 
