@@ -364,10 +364,10 @@ export default function App() {
         </nav>
       </section>
 
-      <section id="coach-studio" aria-labelledby="studio-title" className="bg-card py-14 sm:py-20 lg:py-24">
-        <div className={wrap} data-reveal>
+      <section id="coach-studio" aria-labelledby="studio-title" className="overflow-x-clip bg-card py-14 sm:py-20 lg:py-24">
+        <div className={`${wrap} min-w-0`} data-reveal>
           <div className="mb-7 flex flex-wrap items-end justify-between gap-5 sm:mb-9">
-            <div>
+            <div className="min-w-0">
               <p className={`${eyebrow} text-accent`}><Icon name="spark" size={16} /> Coach studio</p>
               <h2 id="studio-title" className={`${heading} mt-4`}>Make your coach yours.</h2>
             </div>
@@ -388,8 +388,8 @@ export default function App() {
                   <span className="rounded-full bg-cream/15 px-3 py-1.5 text-sm font-medium">{tone}</span>
                 </div>
               </div>
-              <div role="group" aria-label="Primary training coaches" className="mt-3 flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:grid sm:grid-cols-5 sm:overflow-visible">
-                {primaryCoaches.map((item, index) => <button type="button" key={item.name} aria-pressed={!customCharacter && index === coachIndex} onClick={() => { setCoachIndex(index); setCoachPose(0); setCustomCharacter(''); setTone(item.defaultTone); setTake(0) }} className={`group w-24 shrink-0 snap-start overflow-hidden rounded-xl text-sm font-semibold transition-[background-color,translate] duration-300 ease-fluid motion-safe:hover:-translate-y-0.5 sm:w-auto ${!customCharacter && index === coachIndex ? 'bg-espresso text-cream' : 'bg-cream hover:bg-white'}`}>
+              <div role="group" aria-label="Primary training coaches" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {primaryCoaches.map((item, index) => <button type="button" key={item.name} aria-pressed={!customCharacter && index === coachIndex} onClick={() => { setCoachIndex(index); setCoachPose(0); setCustomCharacter(''); setTone(item.defaultTone); setTake(0) }} className={`group min-w-0 overflow-hidden rounded-xl text-sm font-semibold transition-[background-color,translate] duration-300 ease-fluid motion-safe:hover:-translate-y-0.5 ${!customCharacter && index === coachIndex ? 'bg-espresso text-cream' : 'bg-cream hover:bg-white'}`}>
                   <span className="block aspect-square overflow-hidden"><CharacterArt src={item.image} alt="" className="transition-transform duration-500 group-hover:scale-105" /></span>
                   <span className="block px-1 py-2">{item.name}</span>
                 </button>)}
@@ -424,7 +424,7 @@ export default function App() {
                   <p className="text-sm leading-relaxed text-accent">Give your character a name and personality, then pair them with the coaching style that keeps you moving.</p>
                 </form>
               </details>
-              <button type="button" onClick={() => { setWorkout(false); setDone([]); launch() }} className={`${dark} mt-3 w-full`}>Start my free week with this coach <Icon name="arrow" size={18} /></button>
+              <button type="button" onClick={() => { setWorkout(false); setDone([]); launch() }} className={`${dark} mt-3 w-full max-w-full justify-center px-4 text-center`}>Start my free week with this coach <Icon name="arrow" size={18} /></button>
             </div>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
