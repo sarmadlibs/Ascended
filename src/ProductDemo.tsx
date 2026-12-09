@@ -127,10 +127,10 @@ function resizePhoto(file: File) {
   })
 }
 
-export default function ProductDemo({ onExit }: { onExit: () => void }) {
+export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit: () => void; startAtTrainee?: boolean }) {
   const [state, setState] = useState<SavedState>(loadState)
-  const [tab, setTab] = useState<(typeof nav)[number][0]>('Today')
-  const [step, setStep] = useState(0)
+  const [tab, setTab] = useState<(typeof nav)[number][0]>(startAtTrainee ? 'Trainee' : 'Today')
+  const [step, setStep] = useState(startAtTrainee ? 4 : 0)
   const [workoutOpen, setWorkoutOpen] = useState(false)
   const [sessionDone, setSessionDone] = useState<number[]>([])
   const [readiness, setReadiness] = useState<'Good' | 'Tired' | 'Short on time'>('Good')
@@ -195,7 +195,7 @@ export default function ProductDemo({ onExit }: { onExit: () => void }) {
       <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-5 py-5 sm:px-8">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-2 font-wordmark text-xl font-extrabold tracking-[-0.06em]"><Icon name="mark" size={27} /> ascended.</span>
-          <button type="button" onClick={onExit} className="grid size-11 place-items-center rounded-full bg-card" aria-label="Close product demo"><Icon name="close" /></button>
+          <button type="button" onClick={onExit} className="grid size-11 place-items-center rounded-full bg-card" aria-label="Close Ascended"><Icon name="close" /></button>
         </div>
         <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-card"><div className="h-full rounded-full bg-amber transition-[width] duration-500 ease-fluid" style={{ width: `${(step + 1) / 5 * 100}%` }} /></div>
         <div className="mx-auto grid w-full max-w-2xl flex-1 content-center py-10">
@@ -252,7 +252,7 @@ export default function ProductDemo({ onExit }: { onExit: () => void }) {
                     <input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => handlePhoto(event.target.files?.[0])} className="sr-only" />
                   </label>
                   {photoError && <p role="alert" className="text-sm font-semibold text-accent">{photoError}</p>}
-                  <p className="text-xs leading-relaxed text-accent">Optional. The demo crops and stores the photo only in this browser. It is not uploaded.</p>
+                  <p className="text-xs leading-relaxed text-accent">Optional. Add a photo for a more personal trainee, or keep the illustrated character.</p>
                 </div>
               </div>
             </>}
@@ -275,7 +275,7 @@ export default function ProductDemo({ onExit }: { onExit: () => void }) {
         <span className="inline-flex items-center gap-2 font-wordmark text-xl font-extrabold tracking-[-0.06em]"><Icon name="mark" size={27} /> ascended.</span>
         <div className="flex items-center gap-2">
           <span className="hidden rounded-full bg-card px-3 py-2 text-sm font-semibold sm:block">{state.points} pts</span>
-          <button type="button" onClick={() => setSettingsOpen(true)} className="grid size-11 place-items-center rounded-full bg-cream" aria-label="Open demo settings"><Icon name="user" /></button>
+          <button type="button" onClick={() => setSettingsOpen(true)} className="grid size-11 place-items-center rounded-full bg-cream" aria-label="Open preferences"><Icon name="user" /></button>
         </div>
       </div>
     </header>
@@ -365,9 +365,9 @@ export default function ProductDemo({ onExit }: { onExit: () => void }) {
       </ProductSection>}
 
       {tab === 'Rewards' && <ProductSection eyebrow={`${state.points} points available`} title="Consistency should give something back.">
-        <p className="max-w-xl text-base leading-relaxed text-accent">This is a product preview. Reward availability, partners, eligibility, and fulfillment would be confirmed before launch.</p>
+        <p className="max-w-xl text-base leading-relaxed text-accent">Turn completed sessions into meaningful rewards that make consistency feel good beyond the workout.</p>
         <div className="mt-7 grid gap-4 sm:grid-cols-3">{rewards.map(reward => <article key={reward.points} className={`flex min-h-64 flex-col rounded-2xl p-5 ${state.points >= reward.points ? 'bg-amber' : 'bg-cream'}`}><span className="text-5xl font-medium text-accent/35">{reward.icon}</span><p className="mt-auto text-sm font-semibold">{reward.points} points</p><h2 className="mt-1 text-2xl font-medium tracking-[-0.03em]">{reward.label}</h2><p className="mt-2 text-sm text-accent">{reward.detail}</p></article>)}</div>
-        <div className="mt-5 rounded-2xl bg-card p-6"><h2 className="text-xl font-semibold">How points work in this demo</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-accent">Complete a demo workout to earn 40 points. A production version would need published reward terms, inventory, geographic eligibility, expiration rules, and partner fulfillment before any reward is promised.</p></div>
+        <div className="mt-5 rounded-2xl bg-card p-6"><h2 className="text-xl font-semibold">How points work</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-accent">Complete a workout to earn 40 points. Your progress never reverses when life gets busy.</p></div>
       </ProductSection>}
 
       {tab === 'Coach' && <ProductSection eyebrow="Coach builder" title="A coach you’ll actually listen to.">
@@ -380,19 +380,19 @@ export default function ProductDemo({ onExit }: { onExit: () => void }) {
               <label htmlFor="product-custom-coach" className="text-sm font-semibold">Build your own character concept</label>
               <input id="product-custom-coach" value={customDraft} onChange={event => setCustomDraft(event.target.value)} placeholder="e.g., Nova, a calm space captain" maxLength={48} className="min-h-12 rounded-xl bg-card px-4" />
               <button type="submit" disabled={!customDraft.trim()} className="mt-1 min-h-12 w-fit rounded-full bg-espresso px-5 text-sm font-semibold text-cream disabled:bg-card disabled:text-accent">Use this concept</button>
-              <p className="mt-2 text-sm leading-relaxed text-accent">This browser demo saves the character’s name and coaching style. Generating custom character artwork requires the production AI service.</p>
+              <p className="mt-2 text-sm leading-relaxed text-accent">Name your character, choose their personality, and match them with the coaching voice you respond to best.</p>
             </form>
           </div>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">{specialists.map(item => <article key={item.name} className="grid grid-cols-[120px_1fr] overflow-hidden rounded-2xl bg-cream"><img src={item.image} alt="" className="h-full min-h-40 w-full object-contain" style={{ backgroundColor: characterBackgroundFor(item.image) }} /><div className="flex flex-col justify-center p-4"><p className="text-sm font-semibold text-accent">{item.role}</p><h2 className="mt-1 text-2xl font-medium">{item.name}</h2><p className="mt-2 text-sm leading-relaxed text-accent">{item.description}</p></div></article>)}</div>
         <section className="mt-5 grid items-center gap-6 rounded-2xl bg-amber p-5 sm:grid-cols-[170px_1fr] sm:p-7">
           <TraineeCharacter name={state.traineeName} photo={state.traineePhoto} color={state.traineeColor} stage={traineeStageIndex} className="mx-auto size-40" />
-          <div><p className="text-sm font-semibold">Your trainee</p><h2 className="mt-1 text-3xl font-medium">{state.traineeName}</h2><p className="mt-2 text-sm leading-relaxed">Training alongside you with {state.traineeVibe.toLowerCase()} energy. Photo and preferences stay in this browser.</p><div className="mt-4 flex flex-wrap gap-2"><label className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-espresso px-4 text-sm font-semibold text-cream">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => handlePhoto(event.target.files?.[0])} className="sr-only" /></label>{state.traineePhoto && <button type="button" onClick={() => update({ traineePhoto: '' })} className="min-h-11 rounded-full bg-cream px-4 text-sm font-semibold">Remove photo</button>}</div>{photoError && <p role="alert" className="mt-2 text-sm font-semibold">{photoError}</p>}</div>
+          <div><p className="text-sm font-semibold">Your trainee</p><h2 className="mt-1 text-3xl font-medium">{state.traineeName}</h2><p className="mt-2 text-sm leading-relaxed">Training alongside you with {state.traineeVibe.toLowerCase()} energy, evolving whenever you show up.</p><div className="mt-4 flex flex-wrap gap-2"><label className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-espresso px-4 text-sm font-semibold text-cream">Change photo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => handlePhoto(event.target.files?.[0])} className="sr-only" /></label>{state.traineePhoto && <button type="button" onClick={() => update({ traineePhoto: '' })} className="min-h-11 rounded-full bg-cream px-4 text-sm font-semibold">Remove photo</button>}</div>{photoError && <p role="alert" className="mt-2 text-sm font-semibold">{photoError}</p>}</div>
         </section>
       </ProductSection>}
     </main>
 
-    <nav className="fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-[#20170f]/92 p-1.5 text-cream backdrop-blur-xl lg:sticky lg:bottom-4 lg:mx-auto lg:mb-4 lg:max-w-xl" aria-label="Product demo">
+    <nav className="fixed inset-x-3 bottom-3 z-40 rounded-2xl bg-[#20170f]/92 p-1.5 text-cream backdrop-blur-xl lg:sticky lg:bottom-4 lg:mx-auto lg:mb-4 lg:max-w-xl" aria-label="Ascended navigation">
       <div className="grid grid-cols-5 gap-1">{nav.map(([label, icon]) => <button key={label} type="button" aria-current={tab === label ? 'page' : undefined} onClick={() => setTab(label)} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition-colors sm:flex-row sm:text-sm ${tab === label ? 'bg-amber text-espresso' : 'hover:bg-cream/10'}`}><Icon name={icon} size={17} /> {label}</button>)}</div>
     </nav>
 
@@ -407,12 +407,12 @@ export default function ProductDemo({ onExit }: { onExit: () => void }) {
 
     {settingsOpen && <div className="fixed inset-0 z-[115] grid place-items-end bg-espresso/45 p-3 backdrop-blur-sm sm:place-items-center" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
       <section aria-labelledby="demo-settings-title" className="w-full max-w-md rounded-2xl bg-cream p-5 text-ink motion-safe:animate-stage-in sm:p-7">
-        <div className="flex items-center justify-between gap-4"><div><p className="text-sm font-semibold text-accent">Local product demo</p><h2 id="demo-settings-title" className="mt-1 text-3xl font-medium tracking-[-0.04em]">Demo settings</h2></div><button type="button" onClick={() => setSettingsOpen(false)} className="grid size-11 place-items-center rounded-full bg-card" aria-label="Close settings"><Icon name="close" /></button></div>
-        <p className="mt-4 text-sm leading-relaxed text-accent">Your onboarding choices, trainee photo, workout progress, points, and coach preferences are saved only in this browser. They are not uploaded or shared.</p>
+        <div className="flex items-center justify-between gap-4"><div><p className="text-sm font-semibold text-accent">Your Ascended space</p><h2 id="demo-settings-title" className="mt-1 text-3xl font-medium tracking-[-0.04em]">Preferences</h2></div><button type="button" onClick={() => setSettingsOpen(false)} className="grid size-11 place-items-center rounded-full bg-card" aria-label="Close settings"><Icon name="close" /></button></div>
+        <p className="mt-4 text-sm leading-relaxed text-accent">Manage your onboarding choices, trainee, workout progress, points, and coaching preferences.</p>
         <div className="mt-5 grid gap-2">
-          <button type="button" onClick={() => setSettingsOpen(false)} className="min-h-12 rounded-full bg-espresso px-5 text-sm font-semibold text-cream">Continue demo</button>
+          <button type="button" onClick={() => setSettingsOpen(false)} className="min-h-12 rounded-full bg-espresso px-5 text-sm font-semibold text-cream">Continue</button>
           <button type="button" onClick={onExit} className="min-h-12 rounded-full bg-card px-5 text-sm font-semibold">Return to landing page</button>
-          <button type="button" onClick={() => { localStorage.removeItem('ascended-product-demo'); setState(initialState); setTab('Today'); setStep(0); setSettingsOpen(false) }} className="min-h-12 rounded-full px-5 text-sm font-semibold text-accent underline underline-offset-4">Reset all demo data</button>
+          <button type="button" onClick={() => { localStorage.removeItem('ascended-product-demo'); setState(initialState); setTab('Today'); setStep(0); setSettingsOpen(false) }} className="min-h-12 rounded-full px-5 text-sm font-semibold text-accent underline underline-offset-4">Reset my progress</button>
         </div>
       </section>
     </div>}

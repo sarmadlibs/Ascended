@@ -132,7 +132,7 @@ const questions = [
   ['Is the first workout really free?', 'Yes. Pick your goal and equipment, then try a sample session. We don’t ask for a card or start a subscription.'],
   ['Do I need a gym or lifting experience?', 'No. You can try a session with a full gym, a pair of dumbbells, or just your bodyweight. Choose “Learn the basics” for fewer sets and reps.'],
   ['What’s included in both plans?', 'Both plans are designed to include workouts tailored to your setup, plain-English exercise guides, and coaching that adjusts after you log a session.'],
-  ['How does billing compare?', 'Yearly is $59.99 billed once a year, equivalent to about $5 a month. Monthly is $9.99 billed each month. This preview does not collect payment.'],
+  ['How does billing compare?', 'Yearly is $59.99 billed once a year, equivalent to about $5 a month. Monthly is $9.99 billed each month.'],
 ] as const
 
 function exercisesFor(equipment: string, minutes: number) {
@@ -176,7 +176,7 @@ function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
           <p className={`${eyebrow} text-amber`}><Icon name="spark" size={15} /> A day with Ascended</p>
           <h2 id="experience-title" className={`${heading} mt-4 max-w-3xl`}>Training that moves with you.</h2>
         </div>
-        <button type="button" onClick={onOpenDemo} className={amber}>Open the app demo <Icon name="arrow" size={18} /></button>
+        <button type="button" onClick={onOpenDemo} className={amber}>Explore Ascended <Icon name="arrow" size={18} /></button>
       </div>
 
       <div className="mt-8 lg:hidden">
@@ -221,6 +221,7 @@ function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
 
 export default function App() {
   const rail = useRef<HTMLDivElement>(null)
+  const traineeTouchStart = useRef<number | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const workoutTitle = useRef<HTMLHeadingElement>(null)
   const [overlay, setOverlay] = useState<Overlay | null>(null)
@@ -238,7 +239,9 @@ export default function App() {
   const [characterDraft, setCharacterDraft] = useState('')
   const [customCharacter, setCustomCharacter] = useState('')
   const [productDemo, setProductDemo] = useState(false)
+  const [traineeCreator, setTraineeCreator] = useState(false)
   const [traineePreviewStage, setTraineePreviewStage] = useState(0)
+  const [traineePreviewStyle, setTraineePreviewStyle] = useState<'masculine' | 'feminine'>('masculine')
   const [railPosition, setRailPosition] = useState({ start: true, end: false, progress: 0 })
   const preview = workoutOptions[previewIndex]
   const moves = exercisesFor(equipment, minutes)
@@ -298,7 +301,7 @@ export default function App() {
   const showDemo = (index: number) => setOverlay({ type: 'demo', index })
   const cta = (style = dark) => <button type="button" onClick={() => launch()} className={style}>Start my free workout <span className="transition-transform duration-300 ease-fluid motion-safe:group-hover:translate-x-1"><Icon name="arrow" size={18} /></span></button>
 
-  if (productDemo) return <ProductDemo onExit={() => setProductDemo(false)} />
+  if (productDemo) return <ProductDemo startAtTrainee={traineeCreator} onExit={() => { setProductDemo(false); setTraineeCreator(false) }} />
 
   return <>
     <header id="top" className="bg-cream">
@@ -328,7 +331,7 @@ export default function App() {
           </div>
           {cta(`${dark} mt-5 w-full sm:w-auto`)}
           <p className="mt-3 flex items-center gap-2 text-sm text-accent"><Icon name="check" size={16} /> No card needed for your first workout.</p>
-          <button type="button" onClick={() => setProductDemo(true)} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-accent/40 underline-offset-4 sm:hidden">Open full product demo <Icon name="arrow" size={16} /></button>
+          <button type="button" onClick={() => setProductDemo(true)} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-accent/40 underline-offset-4 sm:hidden">Open Ascended <Icon name="arrow" size={16} /></button>
         </div>
 
         <article id="sample-workout" aria-label="Example workout session" className="min-w-0 overflow-hidden rounded-2xl bg-card motion-safe:animate-stage-in motion-safe:[animation-delay:120ms]">
@@ -417,8 +420,8 @@ export default function App() {
                 <form className="mt-2 grid gap-2 pb-2" onSubmit={event => { event.preventDefault(); const name = characterDraft.trim(); if (name) { setCustomCharacter(name); setTake(n => n + 1) } }}>
                   <label htmlFor="character-idea" className="text-sm font-semibold">Character name or idea</label>
                   <input id="character-idea" value={characterDraft} onChange={event => setCharacterDraft(event.target.value)} required maxLength={48} placeholder="e.g., a calm space captain" className="min-h-11 rounded-lg bg-card px-3 text-base" />
-                  <button type="submit" disabled={!characterDraft.trim()} className={`${dark} w-fit disabled:bg-card disabled:text-accent`}>Preview character</button>
-                  <p className="text-sm leading-relaxed text-accent">The demo uses your character’s label and selected style. It doesn’t generate artwork or send a request. Want it added to Ascended? <a href={instagramUrl} className="underline underline-offset-2">DM @muscleandhealth</a>.</p>
+                  <button type="submit" disabled={!characterDraft.trim()} className={`${dark} w-fit disabled:bg-card disabled:text-accent`}>Use this character</button>
+                  <p className="text-sm leading-relaxed text-accent">Give your character a name and personality, then pair them with the coaching style that keeps you moving.</p>
                 </form>
               </details>
               <button type="button" onClick={() => { setWorkout(false); setDone([]); launch() }} className={`${dark} mt-3 w-full`}>Try a free workout with this coach <Icon name="arrow" size={18} /></button>
@@ -444,20 +447,32 @@ export default function App() {
             <h2 id="trainee-title" className={`${heading} mt-4`}>A little version of you that grows when you show up.</h2>
             <p className="mt-5 max-w-[440px] text-base leading-relaxed text-accent">Create a trainee after choosing your coach. Workouts, consistency, and strength milestones move you both forward—never weight, never shame.</p>
             <ul className="mt-6 grid gap-3 text-sm font-semibold">
-              {['Missed weeks never remove progress', 'Visual upgrades come from training behavior', 'Your photo stays in this browser in the demo'].map(item => <li key={item} className="flex items-center gap-3"><span className="grid size-7 place-items-center rounded-full bg-amber"><Icon name="check" size={15} /></span>{item}</li>)}
+              {['Missed weeks never remove progress', 'Visual upgrades come from training behavior', 'Personalize the name, energy, color, and photo'].map(item => <li key={item} className="flex items-center gap-3"><span className="grid size-7 place-items-center rounded-full bg-amber"><Icon name="check" size={15} /></span>{item}</li>)}
             </ul>
             <button type="button" onClick={() => setProductDemo(true)} className={`${dark} mt-7`}>Create my trainee <Icon name="arrow" size={18} /></button>
           </div>
-          <div className="grid items-center gap-5 rounded-2xl bg-card p-4 sm:grid-cols-[0.9fr_1.1fr] sm:p-6">
-            <TraineeCharacter key={traineePreviewStage} name="Your trainee" photo="" color={['#FFC671', '#C4775A', '#6F8C7A', '#8A6B9E'][traineePreviewStage]} stage={traineePreviewStage} variant="full" className="mx-auto h-[360px] w-full max-w-[270px] motion-safe:animate-arrive" />
+          <div className="grid items-center gap-5 overflow-hidden rounded-2xl bg-card p-4 sm:grid-cols-[0.9fr_1.1fr] sm:p-6">
+            <div className="min-w-0">
+              <div className="mx-auto flex w-fit max-w-full flex-wrap justify-center rounded-2xl bg-cream p-1" role="group" aria-label="Choose trainee style">{(['masculine','feminine'] as const).map(style => <button key={style} type="button" aria-pressed={traineePreviewStyle === style} onClick={() => setTraineePreviewStyle(style)} className={`min-h-10 rounded-xl px-4 text-xs font-bold transition-all duration-300 ${traineePreviewStyle === style ? 'bg-espresso text-cream shadow-sm' : 'text-accent hover:text-espresso'}`}>{style === 'masculine' ? 'Trainee A' : 'Trainee B'}</button>)}<button type="button" onClick={() => { setTraineeCreator(true); setProductDemo(true) }} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-accent transition hover:bg-amber hover:text-espresso">Create your own <Icon name="arrow" size={14}/></button></div>
+              <div className="relative mt-3 h-[380px] touch-pan-y overflow-hidden rounded-[30px] bg-[linear-gradient(145deg,#fffaf0_0%,#f4e8d8_55%,#ead9c4_100%)] select-none" aria-live="polite" onTouchStart={event => { traineeTouchStart.current = event.touches[0].clientX }} onTouchEnd={event => { if (traineeTouchStart.current === null) return; const distance = event.changedTouches[0].clientX - traineeTouchStart.current; if (Math.abs(distance) > 44) setTraineePreviewStage(stage => (stage + (distance < 0 ? 1 : 3)) % 4); traineeTouchStart.current = null }}>
+                <div aria-hidden="true" className="absolute -top-20 -right-14 size-56 rounded-full bg-amber/28 blur-3xl" />
+                <div aria-hidden="true" className="absolute bottom-7 left-1/2 h-5 w-[46%] -translate-x-1/2 rounded-[50%] bg-espresso/14 blur-md" />
+                <span className="absolute top-5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-espresso/8 bg-cream/70 px-3 py-1.5 text-[10px] font-extrabold tracking-[.12em] text-accent uppercase backdrop-blur-md">Stage {traineePreviewStage + 1} of 4</span>
+                <div className="absolute inset-0 flex will-change-transform transition-transform duration-800 ease-fluid motion-reduce:transition-none" style={{ transform: `translate3d(-${traineePreviewStage * 100}%, 0, 0)` }}>
+                  {[0, 1, 2, 3].map(stage => <div key={`${traineePreviewStyle}-${stage}`} className="relative min-w-full"><img src={`/images/trainee/${traineePreviewStyle}-stage-${stage + 1}.png`} alt={stage === traineePreviewStage ? `Your trainee at stage ${stage + 1}` : ''} aria-hidden={stage !== traineePreviewStage} className="absolute inset-x-[14%] bottom-7 h-[86%] w-[72%] object-contain object-bottom" /></div>)}
+                </div>
+                <div className="pointer-events-none absolute inset-x-3 top-1/2 z-30 flex -translate-y-1/2 justify-between"><button type="button" aria-label="Previous trainee stage" onClick={() => setTraineePreviewStage(stage => (stage + 3) % 4)} className="pointer-events-auto grid size-10 place-items-center rounded-full border border-espresso/8 bg-cream/80 text-espresso shadow-sm backdrop-blur-md transition-all duration-300 hover:bg-amber hover:shadow-md"><Icon name="left" size={17}/></button><button type="button" aria-label="Next trainee stage" onClick={() => setTraineePreviewStage(stage => (stage + 1) % 4)} className="pointer-events-auto grid size-10 place-items-center rounded-full border border-espresso/8 bg-cream/80 text-espresso shadow-sm backdrop-blur-md transition-all duration-300 hover:bg-amber hover:shadow-md"><Icon name="right" size={17}/></button></div>
+                <div aria-hidden="true" className="absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5">{[0,1,2,3].map(stage => <span key={stage} className={`h-1.5 rounded-full transition-[width,background-color] duration-500 ${stage === traineePreviewStage ? 'w-5 bg-espresso' : 'w-1.5 bg-espresso/25'}`} />)}</div>
+              </div>
+            </div>
             <div>
-              <p className="text-sm font-semibold text-accent">Tap through the evolution</p>
+              <p className="text-sm font-semibold text-accent">Slide through the evolution</p>
               <h3 className="mt-2 text-3xl font-medium tracking-[-0.04em]">{['First steps', 'Building rhythm', 'Getting stronger', 'In your element'][traineePreviewStage]}</h3>
               <p className="mt-3 text-sm leading-relaxed text-accent">{['A familiar face, a starter kit, and one clear first workout.', 'A stronger stance and wrist wraps earned through consistency.', 'Training equipment appears as capability and confidence build.', 'A milestone badge marks a routine that has become part of life.'][traineePreviewStage]}</p>
               <div role="group" aria-label="Preview trainee growth stages" className="mt-5 grid grid-cols-4 gap-2">
-                {[0, 1, 2, 3].map(stage => <button key={stage} type="button" aria-pressed={traineePreviewStage === stage} onClick={() => setTraineePreviewStage(stage)} className={`min-h-12 rounded-xl text-sm font-bold transition-[background-color,transform] motion-safe:active:scale-95 ${traineePreviewStage === stage ? 'bg-espresso text-cream' : 'bg-cream hover:bg-amber'}`}>0{stage + 1}</button>)}
+                {[0, 1, 2, 3].map(stage => <button key={stage} type="button" aria-label={`Show stage ${stage + 1}`} aria-pressed={traineePreviewStage === stage} onClick={() => setTraineePreviewStage(stage)} className={`relative min-h-12 overflow-hidden rounded-xl text-sm font-bold transition-[background-color,transform] motion-safe:active:scale-95 ${traineePreviewStage === stage ? 'bg-espresso text-cream' : 'bg-cream hover:bg-amber'}`}><span className="relative z-10">0{stage + 1}</span>{traineePreviewStage === stage && <span aria-hidden="true" className="absolute inset-x-2 bottom-1.5 h-0.5 rounded-full bg-amber" />}</button>)}
               </div>
-              <p className="mt-4 text-xs leading-relaxed text-accent">The demo uses a stylized trainee. Production character generation and cross-device history require the secure backend.</p>
+              <p className="mt-4 text-xs leading-relaxed text-accent">Choose either trainee identity—the journey, rewards, and progression are exactly the same.</p>
             </div>
           </div>
         </div>
@@ -481,16 +496,18 @@ export default function App() {
         </div>
       </section>
 
-      <section aria-labelledby="feature-title" className="cinematic relative isolate grid min-h-[390px] place-items-center overflow-hidden rounded-t-2xl bg-[#302418] py-16 text-cream sm:min-h-[500px] lg:min-h-[560px]">
-        <Photo name="lineup" className="cinematic-photo absolute! inset-0 -z-20" />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(36,25,16,.63)_0%,rgba(36,25,16,.82)_56%,#302418_100%)]" />
-        <div className={`${wrap} flex flex-col items-center text-center`} data-reveal>
-          <p className={`${eyebrow} text-amber`}>Your first session</p>
-          <h2 id="feature-title" className={`${heading} mt-4 max-w-[780px]`}>Walk in with <span className="text-amber">a plan.</span></h2>
-          <p className="mt-5 max-w-[340px] text-base leading-relaxed sm:text-xl">See your lifts, sets, and reps before you even get to the gym.</p>
-          {cta(`${amber} mt-6`)}
-        </div>
-      </section>
+      <div className="bg-amber">
+        <section aria-labelledby="feature-title" className="cinematic relative isolate -mt-px grid min-h-[390px] translate-z-0 place-items-center overflow-hidden rounded-t-[32px] bg-[#302418] py-16 text-cream [backface-visibility:hidden] sm:min-h-[500px] lg:min-h-[560px]">
+          <Photo name="lineup" className="cinematic-photo absolute! inset-[-2px]! -z-20" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(36,25,16,.63)_0%,rgba(36,25,16,.82)_56%,#302418_100%)]" />
+          <div className={`${wrap} flex flex-col items-center text-center`} data-reveal>
+            <p className={`${eyebrow} text-amber`}>Your first session</p>
+            <h2 id="feature-title" className={`${heading} mt-4 max-w-[780px]`}>Walk in with <span className="text-amber">a plan.</span></h2>
+            <p className="mt-5 max-w-[340px] text-base leading-relaxed sm:text-xl">See your lifts, sets, and reps before you even get to the gym.</p>
+            {cta(`${amber} mt-6`)}
+          </div>
+        </section>
+      </div>
 
       <section id="demos" aria-labelledby="demo-title" className="bg-[#302418] pt-3 pb-12 text-cream sm:pb-16 lg:pb-20">
         <div className={wrap} data-reveal>
@@ -581,7 +598,7 @@ export default function App() {
       <section id="workout-preview" aria-labelledby="preview-title" className="bg-[#eee6d8] py-14 sm:py-20 lg:py-24">
         <div className={`${wrap} grid items-center gap-8 lg:grid-cols-[0.95fr_1fr] lg:gap-16`} data-reveal>
           <div>
-            <p className={`${eyebrow} text-accent`}><Icon name="spark" size={16} /> Interactive workout preview</p>
+            <p className={`${eyebrow} text-accent`}><Icon name="spark" size={16} /> Adaptive workout</p>
             <h2 id="preview-title" className={`${heading} mt-4`}>Your day changes.<br className="hidden sm:block" /> So does your plan.</h2>
             <p className="mt-5 max-w-[400px] text-base leading-relaxed text-accent">Pick the time and equipment you have today. See how the workout changes without having to rewrite it yourself.</p>
             <div role="group" aria-label="Choose an example workout setup" className="mt-6 flex flex-wrap gap-2.5">
@@ -711,7 +728,7 @@ export default function App() {
             <span className="flex min-w-0 items-center gap-2 font-semibold text-accent"><Icon name="spark" size={16} /><span className="wrap-anywhere">Coach: {coachName} · {tone}</span></span>
             <a href="#coach-studio" onClick={() => dialog.current?.close()} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">Change coach</a>
           </div>
-          {overlay.plan && <p className="mt-4 rounded-xl bg-amber px-3 py-2 text-sm font-bold">{overlay.plan} selected · No payment in this demo</p>}
+          {overlay.plan && <p className="mt-4 rounded-xl bg-amber px-3 py-2 text-sm font-bold">{overlay.plan} selected</p>}
           {!workout ? <form className="mt-4 grid gap-4" onSubmit={event => { event.preventDefault(); setDone([]); setWorkout(true) }}>
             <label className="grid gap-2 text-sm font-extrabold">What’s your goal?
               <select value={goal} onChange={event => setGoal(event.target.value)} className="min-h-11 rounded-xl bg-card px-3 text-base font-semibold">
@@ -729,13 +746,13 @@ export default function App() {
               </select>
             </label>
             <button className={dark} type="submit">Show my workout <Icon name="arrow" size={18} /></button>
-            <p className="text-sm text-accent">Free sample session. Progress stays in this tab until you refresh.</p>
+            <p className="text-sm text-accent">A focused first session built around your goal, equipment, and available time.</p>
           </form> : <>
             <p className="mt-3 text-sm text-accent" aria-live="polite">{minutes} min · {done.length === moves.length ? 'Workout complete. Nice work.' : `${done.length} of ${moves.length} exercises complete`}</p>
             <div className="mt-4 grid gap-2">
               {moves.map((move, index) => <button key={move} type="button" aria-pressed={done.includes(index)} onClick={() => setDone(previous => previous.includes(index) ? previous.filter(item => item !== index) : [...previous, index])} className={`flex min-h-[52px] items-center gap-3 rounded-xl p-3 text-left text-sm font-extrabold ${done.includes(index) ? 'bg-amber' : 'bg-card'}`}><span className="flex-1">{move}</span><span className="shrink-0">{sets} × {reps[index]}</span><span className="grid size-6 shrink-0 place-items-center rounded-full bg-cream">{done.includes(index) && <Icon name="check" size={15} />}</span></button>)}
             </div>
-            {done.length === moves.length && <p className="mt-4 rounded-xl bg-card p-4 text-sm leading-relaxed motion-safe:animate-arrive" role="status"><strong className="wrap-anywhere">{coachName}:</strong> {tone === 'Supportive' ? 'You showed up and finished. Take a breather and give yourself credit.' : tone === 'Technical' ? 'Session logged in this demo. Before adding weight, check that your last reps were as controlled as your first.' : 'All moves done. Keep the same weight next time if your reps got sloppy.'}</p>}
+            {done.length === moves.length && <p className="mt-4 rounded-xl bg-card p-4 text-sm leading-relaxed motion-safe:animate-arrive" role="status"><strong className="wrap-anywhere">{coachName}:</strong> {tone === 'Supportive' ? 'You showed up and finished. Take a breather and give yourself credit.' : tone === 'Technical' ? 'Session logged. Before adding weight, check that your last reps were as controlled as your first.' : 'All moves done. Keep the same weight next time if your reps got sloppy.'}</p>}
             <button type="button" onClick={() => { setWorkout(false); workoutTitle.current?.focus() }} className={`${pill} mt-4 bg-card hover:bg-amber`}>Change workout setup</button>
           </>}
         </>}

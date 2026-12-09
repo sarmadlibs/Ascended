@@ -45,14 +45,14 @@ const nav = [
 ] as const
 
 export function AppShell() {
-  const { profile, logs } = useAppState()
+  const { profile, logs, authStatus, saveStatus } = useAppState()
   return <div className="min-h-dvh bg-card text-ink">
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[238px] flex-col bg-espresso p-5 text-cream lg:flex">
       <Logo light />
       <nav className="mt-10 grid gap-1">{nav.map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-bold transition-colors ${isActive ? 'bg-amber text-espresso' : 'text-cream/70 hover:bg-cream/10 hover:text-cream'}`}><Icon name={icon} size={19} />{label}</NavLink>)}</nav>
       <div className="mt-auto rounded-2xl bg-cream/8 p-4"><p className="text-xs font-bold text-amber">{profile.trainee.name} · Level {profile.trainee.stage + 1}</p><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-cream/10"><div className="h-full rounded-full bg-amber" style={{ width: `${Math.min(100, profile.trainee.xp / 5.2)}%` }} /></div><p className="mt-3 text-xs text-cream/60">{logs.summary.points} consistency points</p></div>
     </aside>
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-espresso/8 bg-card/90 px-4 backdrop-blur-xl lg:ml-[238px] lg:px-8"><div className="lg:hidden"><Logo /></div><p className="hidden text-sm font-bold text-accent lg:block">No more guessing. One clear next move.</p><NavLink to="/app/account" className="flex items-center gap-2 rounded-full bg-cream p-1.5 pr-3 text-xs font-bold"><span className="grid size-8 place-items-center rounded-full bg-amber">{profile.name.slice(0, 1)}</span>{profile.name}</NavLink></header>
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-espresso/8 bg-card/90 px-4 backdrop-blur-xl lg:ml-[238px] lg:px-8"><div className="lg:hidden"><Logo /></div><div className="hidden items-center gap-3 lg:flex"><p className="text-sm font-bold text-accent">No more guessing. One clear next move.</p>{authStatus === 'authenticated' && <span className={`text-[10px] font-bold uppercase tracking-[.12em] ${saveStatus === 'error' ? 'text-[#a3412e]' : 'text-accent/55'}`}>{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'error' ? 'Sync failed' : 'Synced'}</span>}</div><NavLink to="/app/account" className="flex items-center gap-2 rounded-full bg-cream p-1.5 pr-3 text-xs font-bold"><span className="grid size-8 place-items-center rounded-full bg-amber">{profile.name.slice(0, 1)}</span>{profile.name}</NavLink></header>
     <main className="px-4 pt-5 pb-28 sm:px-6 lg:ml-[238px] lg:px-9 lg:pt-8 lg:pb-12"><div className="mx-auto max-w-[1220px] motion-safe:animate-arrive"><Outlet /></div></main>
     <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-6 rounded-2xl bg-espresso p-1.5 text-cream shadow-[0_18px_50px_rgba(69,52,33,.28)] lg:hidden">{nav.slice(0, 6).map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold ${isActive ? 'bg-amber text-espresso' : 'text-cream/60'}`}><Icon name={icon} size={17}/>{label}</NavLink>)}</nav>
   </div>

@@ -1,14 +1,15 @@
-import { createContext, useContext, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { ApiError, backend, beginGoogleSignIn, clearStoredToken, consumeGoogleFragment, getStoredToken, setUnauthorizedHandler, storeToken, type Account, type BackendConfig, type Plan } from './backend'
 import type { LogsPayload, ProfilePayload, ProgramPayload } from './models'
 
-const initialProfile: ProfilePayload = {
+export const initialProfile: ProfilePayload = {
   name: 'Alex',
   email: 'alex@example.com',
   onboardingComplete: false,
   coach: { name: 'Maya', tone: 'Supportive' },
   trainee: {
     name: 'Nova',
-    appearance: { color: '#FFC671', kit: 'classic', build: 'balanced' },
+    appearance: { color: '#FFC671', characterStyle: 'masculine', kit: 'classic', build: 'balanced' },
     xp: 180,
     stage: 1,
   },
@@ -23,9 +24,14 @@ const initialProfile: ProfilePayload = {
   settings: { reducedMotion: false, workoutReminders: true, weeklySummary: true },
 }
 
-const initialProgram: ProgramPayload = {
+export const initialProgram: ProgramPayload = {
   currentWeek: 4,
   focus: 'Build a repeatable strength rhythm',
+  chapters: [
+    { id: 'foundation', title: 'Build the foundation', theme: 'Learn the movement patterns and leave room to return.', weeks: 'Weeks 1–3', status: 'complete' },
+    { id: 'rhythm', title: 'Own the rhythm', theme: 'Repeat the basics and make steady progress feel normal.', weeks: 'Weeks 4–7', status: 'current' },
+    { id: 'strength', title: 'Build real strength', theme: 'Add load with control and confidence.', weeks: 'Weeks 8–12', status: 'locked' },
+  ],
   nextWorkout: {
     id: 'full-body-04',
     title: 'Full body strength',
@@ -53,37 +59,265 @@ const initialProgram: ProgramPayload = {
   ],
 }
 
-const initialLogs: LogsPayload = {
+export const initialLogs: LogsPayload = {
   workouts: [
     { id: 'log-3', workoutId: 'foundation-03', title: 'Full body foundation', completedAt: '2026-12-07T08:30:00Z', duration: 32, readiness: 'Good', pointsEarned: 40 },
     { id: 'log-2', workoutId: 'upper-02', title: 'Upper body steady', completedAt: '2026-12-04T17:15:00Z', duration: 27, readiness: 'Tired', pointsEarned: 40 },
     { id: 'log-1', workoutId: 'lower-01', title: 'Lower body basics', completedAt: '2026-12-01T07:40:00Z', duration: 35, readiness: 'Good', pointsEarned: 40 },
   ],
+  rewards: [
+    { id: 'reward-reset', title: 'Favorite coffee or smoothie', detail: 'A small ritual for showing up four times.', threshold: 4, redeemedAt: null },
+    { id: 'reward-recovery', title: 'A guilt-free recovery evening', detail: 'Clear the calendar and enjoy the rest you earned.', threshold: 8, redeemedAt: null },
+    { id: 'reward-gear', title: 'Something for your training kit', detail: 'Choose a useful upgrade after sixteen sessions.', threshold: 16, redeemedAt: null },
+  ],
+  checkIns: [
+    { id: 'check-2', createdAt: '2026-12-07T08:10:00Z', energy: 'Steady', soreness: 'Fresh', availableMinutes: 35 },
+    { id: 'check-1', createdAt: '2026-12-04T17:00:00Z', energy: 'Low', soreness: 'Some soreness', availableMinutes: 25 },
+  ],
+  milestones: [
+    { id: 'milestone-2', title: 'Three-session rhythm', detail: 'Completed three sessions without chasing perfection.', achievedAt: '2026-12-07T08:58:00Z' },
+    { id: 'milestone-1', title: 'First full week', detail: 'Finished the first chapter of your plan.', achievedAt: '2026-12-01T08:15:00Z' },
+  ],
+  coachConversations: [],
   summary: { streak: 3, points: 180, totalMinutes: 94, completedWorkouts: 3 },
 }
 
+type AuthStatus = 'loading' | 'guest' | 'authenticated'
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 type AppStateValue = {
   profile: ProfilePayload
   program: ProgramPayload
   logs: LogsPayload
+  account: Account | null
+  config: BackendConfig
+  authStatus: AuthStatus
+  authError: string
+  saveStatus: SaveStatus
+  saveError: string
+  hasPaidAccess: boolean
   updateProfile: (patch: Partial<ProfilePayload>) => void
   setProfile: Dispatch<SetStateAction<ProfilePayload>>
   setProgram: Dispatch<SetStateAction<ProgramPayload>>
   completeWorkout: (readiness: WorkoutLogReadiness) => void
+  addCheckIn: (checkIn: Omit<LogsPayload['checkIns'][number], 'id' | 'createdAt'>) => void
+  addCoachConversation: (conversation: Omit<LogsPayload['coachConversations'][number], 'id' | 'createdAt'>) => void
+  updateReward: (id: string, title: string) => void
+  redeemReward: (id: string) => void
+  signin: (email: string, password: string) => Promise<ProfilePayload>
+  signup: (email: string, password: string, name: string) => Promise<ProfilePayload>
+  signout: () => Promise<void>
+  startGoogle: () => void
+  startCheckout: (plan: Plan) => Promise<void>
+  openBillingPortal: () => Promise<void>
+  refreshAccount: () => Promise<Account>
 }
 
 type WorkoutLogReadiness = LogsPayload['workouts'][number]['readiness']
 const AppStateContext = createContext<AppStateValue | null>(null)
+const starterRewards = initialLogs.rewards.map(reward => ({ ...reward, redeemedAt: null }))
+const emptyLogs: LogsPayload = { workouts: [], rewards: starterRewards, checkIns: [], milestones: [], coachConversations: [], summary: { streak: 0, points: 0, totalMinutes: 0, completedWorkouts: 0 } }
+
+function isEmpty(value: object) {
+  return Object.keys(value).length === 0
+}
+
+function freshProfile(email: string): ProfilePayload {
+  return {
+    ...initialProfile,
+    name: email.split('@')[0] || 'You',
+    email,
+    onboardingComplete: false,
+    trainee: { ...initialProfile.trainee, name: 'Trainee', xp: 0, stage: 0, appearance: { ...initialProfile.trainee.appearance } },
+    preferences: { ...initialProfile.preferences },
+    settings: { ...initialProfile.settings },
+  }
+}
+
+function mergeProfile(remote: Partial<ProfilePayload>, email: string): ProfilePayload {
+  const base = freshProfile(email)
+  if (isEmpty(remote)) return base
+  return {
+    ...base,
+    ...remote,
+    email: remote.email || email,
+    coach: { ...base.coach, ...remote.coach },
+    trainee: {
+      ...base.trainee,
+      ...remote.trainee,
+      appearance: { ...base.trainee.appearance, ...remote.trainee?.appearance },
+    },
+    preferences: { ...base.preferences, ...remote.preferences },
+    settings: { ...base.settings, ...remote.settings },
+  }
+}
+
+function mergeProgram(remote: Partial<ProgramPayload>): ProgramPayload {
+  if (isEmpty(remote)) return initialProgram
+  return {
+    ...initialProgram,
+    ...remote,
+    nextWorkout: {
+      ...initialProgram.nextWorkout,
+      ...remote.nextWorkout,
+      exercises: remote.nextWorkout?.exercises ?? initialProgram.nextWorkout.exercises,
+    },
+    schedule: remote.schedule ?? initialProgram.schedule,
+    library: remote.library ?? initialProgram.library,
+    chapters: remote.chapters ?? initialProgram.chapters,
+  }
+}
+
+function mergeLogs(remote: Partial<LogsPayload>): LogsPayload {
+  if (isEmpty(remote)) return emptyLogs
+  return {
+    workouts: remote.workouts ?? [],
+    rewards: remote.rewards?.length ? remote.rewards : starterRewards,
+    checkIns: remote.checkIns ?? [],
+    milestones: remote.milestones ?? [],
+    coachConversations: remote.coachConversations ?? [],
+    summary: { ...emptyLogs.summary, ...remote.summary },
+  }
+}
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState(initialProfile)
   const [program, setProgram] = useState(initialProgram)
   const [logs, setLogs] = useState(initialLogs)
+  const [account, setAccount] = useState<Account | null>(null)
+  const [config, setConfig] = useState<BackendConfig>({ google: false, billing: false })
+  const [authStatus, setAuthStatus] = useState<AuthStatus>('loading')
+  const [authError, setAuthError] = useState('')
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
+  const [saveError, setSaveError] = useState('')
+  const initialized = useRef(false)
+  const remoteReady = useRef(false)
+  const saved = useRef({ profile: '', program: '', logs: '' })
+
+  const endSession = useCallback((message = '') => {
+    clearStoredToken()
+    remoteReady.current = false
+    setAccount(null)
+    setAuthStatus('guest')
+    setAuthError(message)
+  }, [])
+
+  const hydrate = useCallback(async () => {
+    setAuthStatus('loading')
+    const me = await backend.me()
+    setAccount(me)
+    const remoteProfile = await backend.getProfile()
+    const hydratedProfile = mergeProfile(remoteProfile, me.email)
+    setProfile(hydratedProfile)
+    const remoteProgram = await backend.getProgram()
+    const hydratedProgram = mergeProgram(remoteProgram)
+    setProgram(hydratedProgram)
+    const remoteLogs = await backend.getLogs()
+    const hydratedLogs = mergeLogs(remoteLogs)
+    setLogs(hydratedLogs)
+    saved.current = {
+      profile: JSON.stringify(hydratedProfile),
+      program: JSON.stringify(hydratedProgram),
+      logs: JSON.stringify(hydratedLogs),
+    }
+    remoteReady.current = true
+    setAuthError('')
+    setAuthStatus('authenticated')
+    return hydratedProfile
+  }, [])
+
+  useEffect(() => {
+    setUnauthorizedHandler(message => {
+      endSession(message)
+      if (!window.location.pathname.startsWith('/auth')) {
+        window.location.assign(`/auth?error=${encodeURIComponent(message)}`)
+      }
+    })
+    return () => setUnauthorizedHandler(undefined)
+  }, [endSession])
+
+  useEffect(() => {
+    if (initialized.current) return
+    initialized.current = true
+    const google = consumeGoogleFragment()
+    if (google.error) {
+      setAuthError(google.error)
+      if (!window.location.pathname.startsWith('/auth')) {
+        window.location.assign(`/auth?error=${encodeURIComponent(google.error)}`)
+      }
+    }
+    backend.config().then(setConfig).catch(error => setAuthError(error instanceof Error ? error.message : String(error)))
+    if (google.token || getStoredToken()) {
+      hydrate().catch(error => endSession(error instanceof Error ? error.message : String(error)))
+    } else {
+      setAuthStatus('guest')
+    }
+  }, [endSession, hydrate])
+
+  useEffect(() => {
+    if (!remoteReady.current || authStatus !== 'authenticated') return
+    const serialized = JSON.stringify(profile)
+    if (serialized === saved.current.profile) return
+    setSaveStatus('saving')
+    setSaveError('')
+    const timer = window.setTimeout(() => {
+      backend.putProfile(profile).then(() => {
+        saved.current.profile = serialized
+        setSaveStatus('saved')
+      }).catch(error => {
+        setSaveError(getErrorMessage(error))
+        setSaveStatus('error')
+      })
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [authStatus, profile])
+
+  useEffect(() => {
+    if (!remoteReady.current || authStatus !== 'authenticated') return
+    const serialized = JSON.stringify(program)
+    if (serialized === saved.current.program) return
+    setSaveStatus('saving')
+    setSaveError('')
+    const timer = window.setTimeout(() => {
+      backend.putProgram(program).then(() => {
+        saved.current.program = serialized
+        setSaveStatus('saved')
+      }).catch(error => {
+        setSaveError(getErrorMessage(error))
+        setSaveStatus('error')
+      })
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [authStatus, program])
+
+  useEffect(() => {
+    if (!remoteReady.current || authStatus !== 'authenticated') return
+    const serialized = JSON.stringify(logs)
+    if (serialized === saved.current.logs) return
+    setSaveStatus('saving')
+    setSaveError('')
+    const timer = window.setTimeout(() => {
+      backend.postLogs(logs).then(() => {
+        saved.current.logs = serialized
+        setSaveStatus('saved')
+      }).catch(error => {
+        setSaveError(getErrorMessage(error))
+        setSaveStatus('error')
+      })
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [authStatus, logs])
 
   const value = useMemo<AppStateValue>(() => ({
     profile,
     program,
     logs,
+    account,
+    config,
+    authStatus,
+    authError,
+    saveStatus,
+    saveError,
+    hasPaidAccess: Boolean(account?.ent && (account.ent.status === 'active' || (account.ent.status === 'past_due' && new Date(account.ent.periodEnd).getTime() > Date.now()) || (account.ent.status === 'canceled' && new Date(account.ent.periodEnd).getTime() > Date.now()))),
     updateProfile: patch => setProfile(previous => ({ ...previous, ...patch })),
     setProfile,
     setProgram,
@@ -99,6 +333,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         pointsEarned: 40,
       }
       setLogs(previous => ({
+        ...previous,
         workouts: [entry, ...previous.workouts],
         summary: {
           streak: previous.summary.streak + 1,
@@ -113,7 +348,66 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         return { ...previous, trainee: { ...previous.trainee, xp, stage } }
       })
     },
-  }), [logs, profile, program])
+    addCheckIn: checkIn => setLogs(previous => ({
+      ...previous,
+      checkIns: [{ ...checkIn, id: `check-${Date.now()}`, createdAt: new Date().toISOString() }, ...previous.checkIns],
+    })),
+    addCoachConversation: conversation => setLogs(previous => ({
+      ...previous,
+      coachConversations: [{ ...conversation, id: `coach-${Date.now()}`, createdAt: new Date().toISOString() }, ...previous.coachConversations],
+    })),
+    updateReward: (id, title) => setLogs(previous => ({
+      ...previous,
+      rewards: previous.rewards.map(reward => reward.id === id ? { ...reward, title } : reward),
+    })),
+    redeemReward: id => setLogs(previous => ({
+      ...previous,
+      rewards: previous.rewards.map(reward => reward.id === id && previous.summary.completedWorkouts >= reward.threshold && !reward.redeemedAt
+        ? { ...reward, redeemedAt: new Date().toISOString() }
+        : reward),
+    })),
+    signin: async (email, password) => {
+      const result = await backend.signin(email, password)
+      storeToken(result.token)
+      return hydrate()
+    },
+    signup: async (email, password, name) => {
+      const result = await backend.signup(email, password)
+      storeToken(result.token)
+      const hydrated = await hydrate()
+      const named = { ...hydrated, name: name.trim() || hydrated.name, email }
+      setProfile(named)
+      return named
+    },
+    signout: async () => {
+      let failure: unknown
+      try {
+        if (getStoredToken()) await backend.signout()
+      } catch (error) {
+        failure = error
+      } finally {
+        endSession()
+        setProfile(initialProfile)
+        setProgram(initialProgram)
+        setLogs(initialLogs)
+      }
+      if (failure) throw failure
+    },
+    startGoogle: beginGoogleSignIn,
+    startCheckout: async plan => {
+      const result = await backend.checkout(plan)
+      window.location.assign(result.url)
+    },
+    openBillingPortal: async () => {
+      const result = await backend.portal()
+      window.location.assign(result.url)
+    },
+    refreshAccount: async () => {
+      const me = await backend.me()
+      setAccount(me)
+      return me
+    },
+  }), [account, authError, authStatus, config, endSession, hydrate, logs, profile, program, saveError, saveStatus])
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>
 }
@@ -122,4 +416,8 @@ export function useAppState() {
   const value = useContext(AppStateContext)
   if (!value) throw new Error('useAppState must be used inside AppStateProvider')
   return value
+}
+
+export function getErrorMessage(error: unknown) {
+  return error instanceof ApiError || error instanceof Error ? error.message : String(error)
 }

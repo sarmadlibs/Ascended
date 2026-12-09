@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import {
   AccountPage,
   AppIndex,
@@ -15,14 +15,33 @@ import {
 } from './pages'
 import { AppShell } from './ui'
 import PlanPage from './PlanPage'
+import { useAppState } from './AppState'
+
+function LoadingSession() {
+  return <main className="grid min-h-dvh place-items-center bg-cream text-ink"><div className="text-center"><div className="mx-auto size-12 animate-pulse rounded-full bg-amber" /><p className="mt-4 text-sm font-bold">Loading your Ascended plan…</p></div></main>
+}
+
+function LandingRoute() {
+  const { authStatus, profile } = useAppState()
+  if (authStatus === 'loading') return <LoadingSession />
+  if (authStatus === 'authenticated') return <Navigate to={profile.onboardingComplete ? '/app/today' : '/onboarding'} replace />
+  return <LandingPage />
+}
+
+function AppGate() {
+  const { authStatus, profile } = useAppState()
+  if (authStatus === 'loading') return <LoadingSession />
+  if (authStatus === 'guest' && !profile.onboardingComplete) return <Navigate to="/auth" replace />
+  return <AppShell />
+}
 
 export const router = createBrowserRouter([
-  { path: '/', Component: LandingPage },
+  { path: '/', Component: LandingRoute },
   { path: '/auth', Component: AuthPage },
   { path: '/onboarding', Component: OnboardingPage },
   {
     path: '/app',
-    Component: AppShell,
+    Component: AppGate,
     children: [
       { index: true, Component: AppIndex },
       { path: 'today', Component: TodayPage },

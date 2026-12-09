@@ -3,6 +3,7 @@ import type { CoachTone } from '../characters'
 export type Equipment = 'Full gym' | 'Dumbbells' | 'Bodyweight'
 export type TraineeAppearance = {
   color: string
+  characterStyle: 'masculine' | 'feminine'
   kit: 'classic' | 'motion' | 'pro'
   build: 'balanced' | 'athletic' | 'power'
 }
@@ -45,6 +46,13 @@ export type Exercise = {
 export type ProgramPayload = {
   currentWeek: number
   focus: string
+  chapters: Array<{
+    id: string
+    title: string
+    theme: string
+    weeks: string
+    status: 'complete' | 'current' | 'locked'
+  }>
   nextWorkout: {
     id: string
     title: string
@@ -81,6 +89,33 @@ export type WorkoutLog = {
 
 export type LogsPayload = {
   workouts: WorkoutLog[]
+  rewards: Array<{
+    id: string
+    title: string
+    detail: string
+    threshold: number
+    redeemedAt: string | null
+  }>
+  checkIns: Array<{
+    id: string
+    createdAt: string
+    energy: 'Low' | 'Steady' | 'High'
+    soreness: 'Fresh' | 'Some soreness' | 'Very sore'
+    availableMinutes: number
+  }>
+  milestones: Array<{
+    id: string
+    title: string
+    detail: string
+    achievedAt: string
+  }>
+  coachConversations: Array<{
+    id: string
+    createdAt: string
+    coach: string
+    prompt: string
+    response: string
+  }>
   summary: {
     streak: number
     points: number

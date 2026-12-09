@@ -16,6 +16,8 @@
   --animate-arrive: arrive 420ms var(--ease-fluid) both;
   --animate-stage-in: stage-in 760ms var(--ease-fluid) backwards;
   --animate-coach-shot: coach-shot 880ms var(--ease-fluid) both;
+  --animate-auth-shift: auth-shift 560ms var(--ease-fluid) both;
+  --animate-auth-fields: auth-fields 620ms 70ms var(--ease-fluid) both;
 
   @keyframes arrive {
     from { opacity: 0.75; transform: translateY(9px); }
@@ -30,6 +32,16 @@
   @keyframes coach-shot {
     from { opacity: 0.4; transform: scale(1.075); }
     to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes auth-shift {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes auth-fields {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 }
 
@@ -59,6 +71,7 @@
   }
 
   body {
+    margin: 0;
     background: var(--color-cream);
     color: var(--color-ink);
   }
