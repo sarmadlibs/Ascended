@@ -24,9 +24,6 @@ export default function CoachExperience() {
   const [freeAnswer, setFreeAnswer] = useState<string | null>(null)
   const [freeKind, setFreeKind] = useState<'live' | 'gate' | 'fallback' | null>(null)
   const [freeBusy, setFreeBusy] = useState(false)
-  function stripTags(value: string) {
-    return value.replace(/<[^>]+>/g, '')
-  }
   async function askFree() {
     const text = question.trim()
     if (!text || freeBusy) return
@@ -39,7 +36,6 @@ export default function CoachExperience() {
     if (gate) {
       setFreeAnswer(gate)
       setFreeKind('gate')
-      addCoachConversation({ coach: current.name, prompt: text, response: stripTags(gate) })
       setFreeBusy(false)
       return
     }
