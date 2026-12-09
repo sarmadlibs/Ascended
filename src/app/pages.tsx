@@ -1,10 +1,12 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import LandingPage from '../App'
-import TraineeCharacter from '../TraineeCharacter'
 import { primaryCoaches, specialists, type CoachTone } from '../characters'
 import { useAppState } from './AppState'
-import type { Equipment, ProfilePayload, TraineeAppearance } from './models'
+import OnboardingExperience from './OnboardingExperience'
+import WorkoutExperience from './WorkoutExperience'
+import TraineeExperience from './TraineeExperience'
+import type { Equipment, ProfilePayload } from './models'
 import { CharacterImage, Icon, Logo, card, darkButton, eyebrow, title } from './ui'
 
 export { LandingPage }
@@ -26,30 +28,9 @@ export function AuthPage() {
 
 const goals = ['Build strength', 'Get consistent', 'Learn the basics']
 const equipment: Equipment[] = ['Full gym', 'Dumbbells', 'Bodyweight']
-const colors = ['#FFC671', '#C4775A', '#6F8C7A', '#8A6B9E']
 
 export function OnboardingPage() {
-  const { profile, setProfile } = useAppState()
-  const navigate = useNavigate()
-  const [step, setStep] = useState(0)
-  const [draft, setDraft] = useState(profile)
-  const coach = primaryCoaches.find(item => item.name === draft.coach.name) ?? primaryCoaches[0]
-  const choose = <T extends keyof ProfilePayload>(key: T, value: ProfilePayload[T]) => setDraft(previous => ({ ...previous, [key]: value }))
-  const finish = () => {
-    setProfile({ ...draft, onboardingComplete: true })
-    navigate('/app/today')
-  }
-  return <main className="min-h-dvh bg-cream px-4 py-5 text-ink sm:px-7"><div className="mx-auto flex min-h-[calc(100dvh-2.5rem)] max-w-6xl flex-col"><div className="flex items-center justify-between"><Logo /><span className="rounded-full bg-card px-3 py-2 text-xs font-bold">Step {step + 1} of 4</span></div><div className="mt-5 h-1.5 overflow-hidden rounded-full bg-card"><div className="h-full rounded-full bg-amber transition-[width] duration-500 ease-fluid" style={{ width: `${(step + 1) * 25}%` }} /></div><section key={step} className="grid flex-1 items-center gap-8 py-10 motion-safe:animate-stage-in lg:grid-cols-[1.05fr_.95fr]"><div>
-    {step === 0 && <><p className={eyebrow}>Start with your real life</p><h1 className={`mt-3 ${title}`}>What should training do for you?</h1><div className="mt-8 grid gap-2">{goals.map(goal => <Choice key={goal} active={draft.preferences.goal === goal} onClick={() => choose('preferences', { ...draft.preferences, goal })}>{goal}</Choice>)}</div><p className="mt-7 text-sm font-bold text-accent">What equipment do you have?</p><div className="mt-3 flex flex-wrap gap-2">{equipment.map(item => <Choice key={item} compact active={draft.preferences.equipment === item} onClick={() => choose('preferences', { ...draft.preferences, equipment: item })}>{item}</Choice>)}</div></>}
-    {step === 1 && <><p className={eyebrow}>A schedule you can keep</p><h1 className={`mt-3 ${title}`}>Make the plan fit the week.</h1><p className="mt-7 text-sm font-bold text-accent">Workout length</p><div className="mt-3 flex flex-wrap gap-2">{[15, 25, 35].map(minutes => <Choice key={minutes} compact active={draft.preferences.workoutMinutes === minutes} onClick={() => choose('preferences', { ...draft.preferences, workoutMinutes: minutes })}>{minutes} min</Choice>)}</div><p className="mt-7 text-sm font-bold text-accent">Training days</p><div className="mt-3 grid grid-cols-7 gap-1.5">{['S','M','T','W','T','F','S'].map((label, day) => <button type="button" key={`${label}-${day}`} onClick={() => choose('preferences', { ...draft.preferences, trainingDays: draft.preferences.trainingDays.includes(day) ? draft.preferences.trainingDays.filter(item => item !== day) : [...draft.preferences.trainingDays, day] })} className={`aspect-square rounded-xl text-xs font-bold ${draft.preferences.trainingDays.includes(day) ? 'bg-espresso text-cream' : 'bg-card'}`}>{label}</button>)}</div></>}
-    {step === 2 && <><p className={eyebrow}>Pick your coach</p><h1 className={`mt-3 ${title}`}>Choose the voice in your corner.</h1><div className="mt-7 grid grid-cols-2 gap-2 sm:grid-cols-3">{primaryCoaches.map(item => <button type="button" key={item.name} onClick={() => choose('coach', { name: item.name, tone: draft.coach.tone })} className={`overflow-hidden rounded-2xl text-left ${draft.coach.name === item.name ? 'ring-3 ring-amber' : ''}`}><CharacterImage src={item.image} alt={item.name} className="aspect-square" /><span className="block bg-card p-3 text-sm font-bold">{item.name}<small className="mt-0.5 block font-normal text-accent">{item.shortRole}</small></span></button>)}</div><p className="mt-6 text-sm font-bold text-accent">Coaching tone</p><div className="mt-3 flex flex-wrap gap-2">{(['Supportive','Technical','Direct'] as CoachTone[]).map(tone => <Choice compact key={tone} active={draft.coach.tone === tone} onClick={() => choose('coach', { ...draft.coach, tone })}>{tone}</Choice>)}</div></>}
-    {step === 3 && <><p className={eyebrow}>Build your trainee</p><h1 className={`mt-3 ${title}`}>Meet the version you’re building.</h1><label className="mt-7 grid gap-2 text-sm font-bold">Trainee name<input value={draft.trainee.name} onChange={event => choose('trainee', { ...draft.trainee, name: event.target.value })} className={field} /></label><p className="mt-6 text-sm font-bold text-accent">Signature color</p><div className="mt-3 flex gap-3">{colors.map(color => <button type="button" key={color} aria-label={`Choose ${color}`} onClick={() => choose('trainee', { ...draft.trainee, appearance: { ...draft.trainee.appearance, color } })} className={`size-12 rounded-full border-4 border-cream shadow ${draft.trainee.appearance.color === color ? 'ring-3 ring-espresso' : ''}`} style={{ backgroundColor: color }} />)}</div><p className="mt-5 max-w-md text-sm leading-relaxed text-accent">Your trainee grows through completed sessions and consistency—not weight, BMI, or perfection.</p></>}
-    <div className="mt-9 flex items-center gap-3">{step > 0 && <button type="button" onClick={() => setStep(value => value - 1)} className="min-h-12 rounded-full bg-card px-5 text-sm font-bold">Back</button>}<button type="button" onClick={() => step === 3 ? finish() : setStep(value => value + 1)} className={darkButton}>{step === 3 ? 'Enter Ascended' : 'Continue'} <Icon name="arrow" size={17} /></button></div>
-  </div><div className="relative min-h-[380px] overflow-hidden rounded-[28px] bg-card"><CharacterImage src={step === 3 ? coach.actionImage : coach.image} alt={`${coach.name}, Ascended coach`} className="absolute inset-0 size-full" />{step === 3 && <div className="absolute right-5 bottom-5 left-5 rounded-2xl bg-cream/90 p-4 backdrop-blur"><p className="text-xs font-bold text-accent">{coach.name} · {draft.coach.tone}</p><p className="mt-1 text-lg font-medium">“Welcome, {draft.trainee.name || 'trainee'}. We start where you are.”</p></div>}</div></section></div></main>
-}
-
-function Choice({ active, compact = false, children, onClick }: { active: boolean; compact?: boolean; children: ReactNode; onClick: () => void }) {
-  return <button type="button" onClick={onClick} className={`${compact ? 'min-h-11 rounded-full px-4 text-sm' : 'min-h-15 rounded-2xl px-5 text-left text-base'} border font-bold transition ${active ? 'border-espresso bg-espresso text-cream' : 'border-espresso/8 bg-card hover:border-accent'}`}>{children}</button>
+  return <OnboardingExperience />
 }
 
 export function TodayPage() {
@@ -59,17 +40,7 @@ export function TodayPage() {
 }
 
 export function WorkoutPage() {
-  const { program, completeWorkout } = useAppState()
-  const [readiness, setReadiness] = useState<'Good' | 'Tired' | 'Short on time'>('Good')
-  const [done, setDone] = useState<string[]>([])
-  const [finished, setFinished] = useState(false)
-  const navigate = useNavigate()
-  const exercises = readiness === 'Short on time' ? program.nextWorkout.exercises.slice(0, 2) : program.nextWorkout.exercises
-  function finish() {
-    completeWorkout(readiness)
-    setFinished(true)
-  }
-  return <div className="mx-auto max-w-4xl"><p className={eyebrow}>Guided workout</p><h1 className={`mt-2 ${title}`}>{program.nextWorkout.title}.</h1><div className="mt-7 rounded-[28px] bg-espresso p-5 text-cream sm:p-8"><div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-bold text-amber">How are you feeling?</p><p className="mt-1 text-sm text-cream/60">We’ll keep the useful work and adjust the rest.</p></div><div className="flex flex-wrap gap-2">{(['Good','Tired','Short on time'] as const).map(item => <button type="button" key={item} onClick={() => { setReadiness(item); setDone([]) }} className={`min-h-11 rounded-full px-4 text-xs font-bold ${readiness === item ? 'bg-amber text-espresso' : 'bg-cream/10'}`}>{item}</button>)}</div></div><div className="mt-7 grid gap-3">{exercises.map((exercise,index) => { const complete = done.includes(exercise.id); return <button type="button" key={exercise.id} onClick={() => setDone(previous => complete ? previous.filter(id => id !== exercise.id) : [...previous, exercise.id])} className={`grid min-h-20 items-center gap-3 rounded-2xl p-4 text-left sm:grid-cols-[44px_1fr_auto] ${complete ? 'bg-amber text-espresso' : 'bg-cream/8'}`}><span className={`grid size-10 place-items-center rounded-full ${complete ? 'bg-espresso text-cream' : 'bg-cream/10'}`}>{complete ? <Icon name="check" size={18}/> : index + 1}</span><span><strong className="block">{exercise.name}</strong><small className={`mt-1 block ${complete ? 'text-espresso/70' : 'text-cream/55'}`}>{exercise.coachCue}</small></span><strong className="text-sm">{exercise.sets} × {exercise.reps}</strong></button>})}</div><button type="button" disabled={done.length !== exercises.length} onClick={finish} className="mt-6 min-h-13 w-full rounded-full bg-amber px-6 text-sm font-bold text-espresso disabled:cursor-not-allowed disabled:opacity-35">Finish and log session</button></div>{finished && <div className="mt-5 rounded-[24px] bg-amber p-6 motion-safe:animate-arrive"><p className="text-sm font-bold">Session complete · +40 XP</p><h2 className="mt-2 text-3xl font-medium">You showed up. That’s the whole game.</h2><button type="button" onClick={() => navigate('/app/progress?completed=1')} className={`${darkButton} mt-5`}>See progress <Icon name="arrow" size={17}/></button></div>}</div>
+  return <WorkoutExperience />
 }
 
 export function LibraryPage() {
@@ -87,11 +58,7 @@ export function ProgressPage() {
 }
 
 export function TraineePage() {
-  const { profile, setProfile } = useAppState()
-  const appearance = profile.trainee.appearance
-  const updateAppearance = (patch: Partial<TraineeAppearance>) => setProfile(previous => ({ ...previous, trainee: { ...previous.trainee, appearance: { ...previous.trainee.appearance, ...patch } } }))
-  const stages = ['First steps','Building rhythm','Getting stronger','In your element']
-  return <><p className={eyebrow}>Your evolving self</p><h1 className={`mt-2 ${title}`}>Build the habit. Watch it show.</h1><div className="mt-7 grid gap-5 lg:grid-cols-[.72fr_1.28fr]"><section className="rounded-[28px] bg-espresso p-5 text-cream sm:p-7"><div className="flex items-center justify-between"><div><p className="text-xs font-bold text-amber">Stage {profile.trainee.stage + 1} of 4</p><h2 className="mt-1 text-3xl font-medium">{profile.trainee.name}</h2></div><span className="rounded-full bg-cream/10 px-3 py-2 text-xs font-bold">{profile.trainee.xp} XP</span></div><TraineeCharacter name={profile.trainee.name} photo="" color={appearance.color} stage={profile.trainee.stage} variant="full" className="mx-auto mt-5 aspect-[.75] w-full max-w-[310px]" /></section><div className="grid gap-5"><section className={card}><p className={eyebrow}>Appearance</p><h2 className="mt-1 text-2xl font-medium">Make the progress yours.</h2><p className="mt-5 text-sm font-bold text-accent">Signature color</p><div className="mt-3 flex gap-3">{colors.map(color => <button type="button" key={color} aria-label={`Choose ${color}`} onClick={() => updateAppearance({ color })} className={`size-11 rounded-full border-4 border-cream shadow ${appearance.color === color ? 'ring-3 ring-espresso' : ''}`} style={{ backgroundColor: color }} />)}</div><div className="mt-6 grid gap-4 sm:grid-cols-2"><SettingChoice label="Build" value={appearance.build} options={['balanced','athletic','power']} onChange={value => updateAppearance({ build: value as TraineeAppearance['build'] })} /><SettingChoice label="Kit" value={appearance.kit} options={['classic','motion','pro']} onChange={value => updateAppearance({ kit: value as TraineeAppearance['kit'] })} /></div></section><section className="rounded-[24px] bg-amber p-6"><p className={eyebrow}>Evolution path</p><div className="mt-4 grid gap-2 sm:grid-cols-4">{stages.map((stage,index) => <div key={stage} className={`rounded-xl p-3 ${index <= profile.trainee.stage ? 'bg-espresso text-cream' : 'bg-cream/60 text-accent'}`}><span className="text-[10px] font-bold">{index <= profile.trainee.stage ? 'UNLOCKED' : `STAGE ${index + 1}`}</span><p className="mt-6 text-sm font-bold">{stage}</p></div>)}</div></section></div></div></>
+  return <TraineeExperience />
 }
 
 function SettingChoice({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) {

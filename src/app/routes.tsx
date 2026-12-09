@@ -14,6 +14,7 @@ import {
   WorkoutPage,
 } from './pages'
 import { AppShell } from './ui'
+import PlanPage from './PlanPage'
 
 export const router = createBrowserRouter([
   { path: '/', Component: LandingPage },
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: AppIndex },
       { path: 'today', Component: TodayPage },
+      { path: 'plan', Component: PlanPage },
       { path: 'workout', Component: WorkoutPage },
       { path: 'library', Component: LibraryPage },
       { path: 'progress', Component: ProgressPage },

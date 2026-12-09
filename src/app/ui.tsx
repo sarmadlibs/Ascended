@@ -35,6 +35,7 @@ export function CharacterImage({ src, alt, className = '' }: { src: string; alt:
 
 const nav = [
   ['/app/today', 'Today', 'home'],
+  ['/app/plan', 'Plan', 'calendar'],
   ['/app/workout', 'Workout', 'play'],
   ['/app/library', 'Library', 'book'],
   ['/app/progress', 'Progress', 'trend'],
@@ -53,7 +54,7 @@ export function AppShell() {
     </aside>
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-espresso/8 bg-card/90 px-4 backdrop-blur-xl lg:ml-[238px] lg:px-8"><div className="lg:hidden"><Logo /></div><p className="hidden text-sm font-bold text-accent lg:block">No more guessing. One clear next move.</p><NavLink to="/app/account" className="flex items-center gap-2 rounded-full bg-cream p-1.5 pr-3 text-xs font-bold"><span className="grid size-8 place-items-center rounded-full bg-amber">{profile.name.slice(0, 1)}</span>{profile.name}</NavLink></header>
     <main className="px-4 pt-5 pb-28 sm:px-6 lg:ml-[238px] lg:px-9 lg:pt-8 lg:pb-12"><div className="mx-auto max-w-[1220px] motion-safe:animate-arrive"><Outlet /></div></main>
-    <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 rounded-2xl bg-espresso p-1.5 text-cream shadow-[0_18px_50px_rgba(69,52,33,.28)] lg:hidden">{nav.slice(0, 5).map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-bold ${isActive ? 'bg-amber text-espresso' : 'text-cream/60'}`}><Icon name={icon} size={18}/>{label}</NavLink>)}</nav>
+    <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-6 rounded-2xl bg-espresso p-1.5 text-cream shadow-[0_18px_50px_rgba(69,52,33,.28)] lg:hidden">{nav.slice(0, 6).map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold ${isActive ? 'bg-amber text-espresso' : 'text-cream/60'}`}><Icon name={icon} size={17}/>{label}</NavLink>)}</nav>
   </div>
 }
 
