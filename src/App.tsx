@@ -132,6 +132,7 @@ const questions = [
   ['Is the first week really free?', 'Yes. Build your plan and explore Ascended for seven days. A card is required to start your free week.'],
   ['Do I need a gym or lifting experience?', 'No. You can try a session with a full gym, a pair of dumbbells, or just your bodyweight. Choose “Learn the basics” for fewer sets and reps.'],
   ['What’s included in both plans?', 'Both plans are designed to include workouts tailored to your setup, plain-English exercise guides, and coaching that adjusts after you log a session.'],
+  ['How do New Year rewards work?', 'Completed sessions build loyalty progress. Eligible members can also enter the New Year community draw without making a purchase. Prize eligibility and entry details are set out in the official campaign rules.'],
   ['How does billing compare?', 'Yearly is $59.99 billed once a year, equivalent to about $5 a month. Monthly is $9.99 billed each month.'],
 ] as const
 
@@ -305,9 +306,9 @@ export default function App() {
 
   return <>
     <header id="top" className="bg-cream">
-      <button type="button" onClick={() => launch()} className="flex min-h-11 w-full flex-wrap items-center justify-center gap-x-2 bg-amber px-4 py-2 text-sm font-semibold text-espresso hover:bg-[#ffda9e]">
-        Your first week with us is free <span className="inline-flex items-center gap-1.5">Start now <Icon name="arrow" size={15} /></span>
-      </button>
+      <a href="#new-year-ascent" className="flex min-h-11 w-full flex-wrap items-center justify-center gap-x-2 bg-amber px-4 py-2 text-sm font-semibold text-espresso hover:bg-[#ffda9e]">
+        The New Year Ascent is open <span className="inline-flex items-center gap-1.5">Free week + member rewards <Icon name="arrow" size={15} /></span>
+      </a>
       <div className={`${wrap} flex h-16 items-center justify-between gap-2 sm:h-18`}>
         <Wordmark />
         <div className="flex items-center gap-2">
@@ -618,6 +619,35 @@ export default function App() {
               </div>
             </div>
             <button type="button" onClick={() => { setEquipment(preview.equipment); setMinutes(preview.minutes); setGoal('Build strength'); setWorkout(false); setDone([]); launch() }} className={`${dark} mt-4 w-full sm:w-auto`}>Use this for my free week <Icon name="arrow" size={18} /></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="new-year-ascent" aria-labelledby="campaign-title" className="relative overflow-hidden bg-espresso py-14 text-cream sm:py-20 lg:py-24">
+        <div aria-hidden="true" className="absolute -top-32 -right-24 size-96 rounded-full bg-amber/12 blur-3xl" />
+        <div className={`${wrap} relative`} data-reveal>
+          <div className="grid items-end gap-6 lg:grid-cols-[1fr_.7fr]">
+            <div><p className={`${eyebrow} text-amber`}><Icon name="spark" size={15}/> The New Year Ascent</p><h2 id="campaign-title" className={`${heading} mt-4 max-w-4xl`}>Start simple.<br/>Build something that lasts.</h2></div>
+            <p className="max-w-lg text-base leading-relaxed text-cream/65">A beginner-first four-week path that removes the guesswork, rewards returning, and never asks you to overhaul your whole life on day one.</p>
+          </div>
+          <div className="mt-9 grid gap-5 lg:grid-cols-[1.08fr_.92fr]">
+            <div className="grid gap-2">
+              {[
+                ['01', 'Find your baseline', 'Choose your time, equipment, energy, and one realistic goal.'],
+                ['02', 'Build the rhythm', 'Repeat a small plan and learn what consistency feels like in real life.'],
+                ['03', 'Add what helps', 'Bring in mobility, nutrition, and mental resets without adding noise.'],
+                ['04', 'Own your routine', 'Finish with a personal system you understand and can keep using.'],
+              ].map(([number, title, copy]) => <article key={number} className="group grid min-h-24 grid-cols-[46px_1fr] items-center gap-3 rounded-2xl border border-cream/8 bg-cream/6 p-4 transition-colors hover:bg-cream/10 sm:grid-cols-[54px_190px_1fr] sm:gap-4"><span className="grid size-11 place-items-center rounded-full bg-amber text-sm font-extrabold text-espresso">{number}</span><h3 className="text-lg font-medium">{title}</h3><p className="col-start-2 text-sm leading-relaxed text-cream/55 sm:col-start-auto">{copy}</p></article>)}
+            </div>
+            <aside className="relative overflow-hidden rounded-[28px] bg-amber p-6 text-espresso sm:p-8">
+              <div className="relative z-10"><p className={`${eyebrow} text-accent`}>Ascended loyalty</p><h3 className="mt-3 text-[clamp(2.3rem,5vw,4rem)] leading-[.95] font-medium tracking-[-.055em]">Showing up should give something back.</h3>
+                <div className="mt-7 grid gap-2"><div className="rounded-2xl bg-cream/70 p-4"><p className="text-[10px] font-extrabold tracking-[.13em] text-accent uppercase">Community draw</p><p className="mt-2 text-lg font-bold">One year of gym membership</p><p className="mt-1 text-sm leading-relaxed text-accent">An eligible member will have a full year of gym membership covered.</p></div><div className="rounded-2xl bg-cream/70 p-4"><p className="text-[10px] font-extrabold tracking-[.13em] text-accent uppercase">Consistency drops</p><p className="mt-2 text-lg font-bold">Supplements and recovery rewards</p><p className="mt-1 text-sm leading-relaxed text-accent">Steady training builds loyalty progress toward useful member rewards.</p></div></div>
+                <div className="mt-6 flex items-center justify-between text-xs font-bold"><span>Every completed session counts</span><span>Progress never reverses</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-espresso/15"><div className="h-full w-[64%] rounded-full bg-espresso" /></div>
+                <Link to="/auth" className={`${dark} mt-6 w-full justify-center`}>Join the New Year Ascent <Icon name="arrow" size={17}/></Link>
+                <p className="mt-4 text-[10px] leading-relaxed text-accent">No purchase necessary for the community draw. Open to eligible entrants. Entry periods, eligibility, prize details, and winner selection are governed by the official campaign rules.</p>
+              </div>
+              <div aria-hidden="true" className="absolute -right-16 -bottom-16 size-56 rounded-full bg-cream/35 blur-3xl" />
+            </aside>
           </div>
         </div>
       </section>
