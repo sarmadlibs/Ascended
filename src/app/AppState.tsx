@@ -25,11 +25,11 @@ export const initialProfile: ProfilePayload = {
 }
 
 export const initialProgram: ProgramPayload = {
-  currentWeek: 4,
+  currentWeek: 1,
   focus: 'Build a repeatable strength rhythm',
   chapters: [
-    { id: 'foundation', title: 'Build the foundation', theme: 'Learn the movement patterns and leave room to return.', weeks: 'Weeks 1–3', status: 'complete' },
-    { id: 'rhythm', title: 'Own the rhythm', theme: 'Repeat the basics and make steady progress feel normal.', weeks: 'Weeks 4–7', status: 'current' },
+    { id: 'foundation', title: 'Build the foundation', theme: 'Learn the movement patterns and leave room to return.', weeks: 'Weeks 1–3', status: 'current' },
+    { id: 'rhythm', title: 'Own the rhythm', theme: 'Repeat the basics and make steady progress feel normal.', weeks: 'Weeks 4–7', status: 'locked' },
     { id: 'strength', title: 'Build real strength', theme: 'Add load with control and confidence.', weeks: 'Weeks 8–12', status: 'locked' },
   ],
   nextWorkout: {
@@ -45,8 +45,8 @@ export const initialProgram: ProgramPayload = {
     ],
   },
   schedule: [
-    { day: 1, title: 'Full body foundation', duration: 35, status: 'complete' },
-    { day: 3, title: 'Full body strength', duration: 35, status: 'next' },
+    { day: 1, title: 'Full body strength', duration: 35, status: 'next' },
+    { day: 3, title: 'Full body foundation', duration: 35, status: 'planned' },
     { day: 5, title: 'Strength + carry', duration: 25, status: 'planned' },
   ],
   library: [
@@ -61,28 +61,11 @@ export const initialProgram: ProgramPayload = {
   ],
 }
 
-export const initialLogs: LogsPayload = {
-  workouts: [
-    { id: 'log-3', workoutId: 'foundation-03', title: 'Full body foundation', completedAt: '2026-12-07T08:30:00Z', duration: 32, readiness: 'Good', pointsEarned: 40 },
-    { id: 'log-2', workoutId: 'upper-02', title: 'Upper body steady', completedAt: '2026-12-04T17:15:00Z', duration: 27, readiness: 'Tired', pointsEarned: 40 },
-    { id: 'log-1', workoutId: 'lower-01', title: 'Lower body basics', completedAt: '2026-12-01T07:40:00Z', duration: 35, readiness: 'Good', pointsEarned: 40 },
-  ],
-  rewards: [
-    { id: 'reward-reset', title: 'Favorite coffee or smoothie', detail: 'A small ritual for showing up four times.', threshold: 4, redeemedAt: null },
-    { id: 'reward-recovery', title: 'A guilt-free recovery evening', detail: 'Clear the calendar and enjoy the rest you earned.', threshold: 8, redeemedAt: null },
-    { id: 'reward-gear', title: 'Something for your training kit', detail: 'Choose a useful upgrade after sixteen sessions.', threshold: 16, redeemedAt: null },
-  ],
-  checkIns: [
-    { id: 'check-2', createdAt: '2026-12-07T08:10:00Z', energy: 'Steady', soreness: 'Fresh', availableMinutes: 35 },
-    { id: 'check-1', createdAt: '2026-12-04T17:00:00Z', energy: 'Low', soreness: 'Some soreness', availableMinutes: 25 },
-  ],
-  milestones: [
-    { id: 'milestone-2', title: 'Three-session rhythm', detail: 'Completed three sessions without chasing perfection.', achievedAt: '2026-12-07T08:58:00Z' },
-    { id: 'milestone-1', title: 'First full week', detail: 'Finished the first chapter of your plan.', achievedAt: '2026-12-01T08:15:00Z' },
-  ],
-  coachConversations: [],
-  summary: { streak: 3, points: 180, totalMinutes: 94, completedWorkouts: 3 },
-}
+const starterRewards: LogsPayload['rewards'] = [
+  { id: 'reward-reset', title: 'Favorite coffee or smoothie', detail: 'A small ritual for showing up four times.', threshold: 4, redeemedAt: null },
+  { id: 'reward-recovery', title: 'A guilt-free recovery evening', detail: 'Clear the calendar and enjoy the rest you earned.', threshold: 8, redeemedAt: null },
+  { id: 'reward-gear', title: 'Something for your training kit', detail: 'Choose a useful upgrade after sixteen sessions.', threshold: 16, redeemedAt: null },
+]
 
 type AuthStatus = 'loading' | 'guest' | 'authenticated'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -116,8 +99,11 @@ type AppStateValue = {
 
 type WorkoutLogReadiness = LogsPayload['workouts'][number]['readiness']
 const AppStateContext = createContext<AppStateValue | null>(null)
-const starterRewards = initialLogs.rewards.map(reward => ({ ...reward, redeemedAt: null }))
 const emptyLogs: LogsPayload = { workouts: [], rewards: starterRewards, checkIns: [], milestones: [], coachConversations: [], summary: { streak: 0, points: 0, totalMinutes: 0, completedWorkouts: 0 } }
+
+function hasLocalActivity(logs: LogsPayload) {
+  return logs.workouts.length + logs.checkIns.length + logs.milestones.length + logs.coachConversations.length > 0
+}
 
 function isEmpty(value: object) {
   return Object.keys(value).length === 0
@@ -181,10 +167,12 @@ function mergeLogs(remote: Partial<LogsPayload>): LogsPayload {
   }
 }
 
+const guestProfile: ProfilePayload = { ...freshProfile(''), name: '' }
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState(initialProfile)
+  const [profile, setProfile] = useState(guestProfile)
   const [program, setProgram] = useState(initialProgram)
-  const [logs, setLogs] = useState(initialLogs)
+  const [logs, setLogs] = useState(emptyLogs)
   const [account, setAccount] = useState<Account | null>(null)
   const [config, setConfig] = useState<BackendConfig>({ google: false, billing: false })
   const [authStatus, setAuthStatus] = useState<AuthStatus>('loading')
@@ -194,6 +182,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const initialized = useRef(false)
   const remoteReady = useRef(false)
   const saved = useRef({ profile: '', program: '', logs: '' })
+  const local = useRef({ profile, program, logs })
+
+  useEffect(() => {
+    local.current = { profile, program, logs }
+  }, [profile, program, logs])
 
   const endSession = useCallback((message = '') => {
     clearStoredToken()
@@ -209,16 +202,29 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setAccount(me)
     // Apply nothing until all three documents load, so a partial failure never leaves a restored profile in guest mode.
     const [remoteProfile, remoteProgram, remoteLogs] = await Promise.all([backend.getProfile(), backend.getProgram(), backend.getLogs()])
-    const hydratedProfile = mergeProfile(remoteProfile, me.email)
-    const hydratedProgram = mergeProgram(remoteProgram)
-    const hydratedLogs = mergeLogs(remoteLogs)
+    // Signed-out progress moves into an account that has nothing saved yet; the save effects upload it.
+    const guest = local.current
+    const migrateProfile = isEmpty(remoteProfile) && guest.profile.onboardingComplete
+    const migrateProgram = isEmpty(remoteProgram) && migrateProfile
+    const migrateLogs = isEmpty(remoteLogs) && hasLocalActivity(guest.logs)
+    const hydratedProfile = migrateProfile ? { ...guest.profile, email: me.email } : mergeProfile(remoteProfile, me.email)
+    const hydratedProgram = migrateProgram ? guest.program : mergeProgram(remoteProgram)
+    const hydratedLogs = migrateLogs ? guest.logs : mergeLogs(remoteLogs)
     setProfile(hydratedProfile)
     setProgram(hydratedProgram)
     setLogs(hydratedLogs)
+    // Upload migrated progress before finishing sign-in so a quick reload can't drop it; failed uploads are retried by the save effects.
+    const [profileUpload, programUpload, logsUpload] = await Promise.allSettled([
+      migrateProfile ? backend.putProfile(hydratedProfile) : null,
+      migrateProgram ? backend.putProgram(hydratedProgram) : null,
+      migrateLogs ? backend.postLogs(hydratedLogs) : null,
+    ])
+    const sessionEnded = [profileUpload, programUpload, logsUpload].find(result => result.status === 'rejected' && result.reason instanceof ApiError && result.reason.status === 401)
+    if (sessionEnded?.status === 'rejected') throw sessionEnded.reason
     saved.current = {
-      profile: JSON.stringify(hydratedProfile),
-      program: JSON.stringify(hydratedProgram),
-      logs: JSON.stringify(hydratedLogs),
+      profile: profileUpload.status === 'rejected' ? '' : JSON.stringify(hydratedProfile),
+      program: programUpload.status === 'rejected' ? '' : JSON.stringify(hydratedProgram),
+      logs: logsUpload.status === 'rejected' ? '' : JSON.stringify(hydratedLogs),
     }
     remoteReady.current = true
     setAuthError('')
@@ -396,9 +402,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         failure = error
       } finally {
         endSession()
-        setProfile(initialProfile)
+        setProfile(guestProfile)
         setProgram(initialProgram)
-        setLogs(initialLogs)
+        setLogs(emptyLogs)
       }
       if (failure) throw failure
     },
