@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import LandingPage from '../App'
 import { getErrorMessage, useAppState } from './AppState'
@@ -126,11 +126,37 @@ export function CoachPage() {
   return <CoachExperience />
 }
 
+function billingMessage(error: unknown) {
+  const message = getErrorMessage(error)
+  return message === 'billing_not_configured' ? 'Billing is not available yet. Try again later.' : message
+}
+
 export function AccountPage() {
-  const { account, authStatus, config, openBillingPortal, profile, saveError, saveStatus, setProfile, signout, startCheckout } = useAppState()
+  const { account, authStatus, config, hasPaidAccess, openBillingPortal, profile, refreshAccount, saveError, saveStatus, setProfile, signout, startCheckout } = useAppState()
   const navigate = useNavigate()
+  const [search, setSearch] = useSearchParams()
   const [billingBusy, setBillingBusy] = useState<'' | 'yearly' | 'monthly' | 'portal'>('')
   const [billingError, setBillingError] = useState('')
+  const [confirming, setConfirming] = useState(() => search.get('billing') === 'return')
+  const confirmAttempts = useRef(0)
+  useEffect(() => {
+    if (search.has('billing')) setSearch({}, { replace: true })
+  }, [search, setSearch])
+  // The Stripe webhook can land a few seconds after the redirect back, so re-read /me until the membership appears.
+  useEffect(() => {
+    if (!confirming) return
+    if (hasPaidAccess) {
+      setConfirming(false)
+      return
+    }
+    if (authStatus !== 'authenticated') return
+    const timer = window.setInterval(() => {
+      confirmAttempts.current += 1
+      refreshAccount().catch(() => undefined)
+      if (confirmAttempts.current >= 10) setConfirming(false)
+    }, 2000)
+    return () => window.clearInterval(timer)
+  }, [authStatus, confirming, hasPaidAccess])
   const updateSettings = (patch: Partial<ProfilePayload['settings']>) => setProfile(previous => ({ ...previous, settings: { ...previous.settings, ...patch } }))
   async function checkout(plan: 'yearly' | 'monthly') {
     setBillingError('')
@@ -138,7 +164,7 @@ export function AccountPage() {
     try {
       await startCheckout(plan)
     } catch (error) {
-      setBillingError(getErrorMessage(error))
+      setBillingError(billingMessage(error))
       setBillingBusy('')
     }
   }
@@ -148,7 +174,7 @@ export function AccountPage() {
     try {
       await openBillingPortal()
     } catch (error) {
-      setBillingError(`We couldn't open billing right now. ${getErrorMessage(error)}`)
+      setBillingError(`We couldn't open billing right now. ${billingMessage(error)}`)
       setBillingBusy('')
     }
   }
@@ -163,7 +189,8 @@ export function AccountPage() {
     }
   }
   const entitlement = account?.ent
-  return <><div className="flex flex-wrap items-end justify-between gap-4"><div><p className={eyebrow}>Account</p><h1 className={`mt-2 ${title}`}>Your plan, your preferences.</h1></div><span className={`rounded-full px-3 py-2 text-xs font-bold ${saveStatus === 'error' ? 'bg-[#f7d5cb]' : 'bg-cream'}`}>{authStatus === 'guest' ? 'Not signed in' : saveStatus === 'saving' ? 'Saving…' : saveStatus === 'error' ? 'Save failed' : 'Synced across devices'}</span></div>{saveError && <p role="alert" className="mt-4 rounded-xl bg-[#f7d5cb] p-4 text-sm">{saveError}</p>}<div className="mt-7 grid gap-5 lg:grid-cols-[1fr_.65fr]"><section className={card}><h2 className="text-2xl font-medium">Profile</h2><div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm font-bold">Name<input value={profile.name} onChange={event => setProfile(previous => ({ ...previous, name: event.target.value }))} className={field} /></label><label className="grid gap-2 text-sm font-bold">Email<input value={account?.email ?? profile.email} readOnly className={`${field} opacity-60`} /></label><SettingChoice label="Goal" value={profile.preferences.goal} options={goals} onChange={goal => setProfile(previous => ({ ...previous, preferences: { ...previous.preferences, goal } }))} /><SettingChoice label="Equipment" value={profile.preferences.equipment} options={equipment} onChange={value => setProfile(previous => ({ ...previous, preferences: { ...previous.preferences, equipment: value as Equipment } }))} /></div><p className="mt-5 text-xs leading-relaxed text-accent">{authStatus === 'authenticated' ? 'Changes save automatically.' : 'Sign in to save changes across devices.'}</p></section><div className="grid gap-5"><section className={card}><h2 className="text-2xl font-medium">Notifications</h2><div className="mt-4 grid gap-2"><Toggle label="Workout reminders" checked={profile.settings.workoutReminders} onChange={workoutReminders => updateSettings({ workoutReminders })} /><Toggle label="Weekly progress summary" checked={profile.settings.weeklySummary} onChange={weeklySummary => updateSettings({ weeklySummary })} /><Toggle label="Reduce motion" checked={profile.settings.reducedMotion} onChange={reducedMotion => updateSettings({ reducedMotion })} /></div></section>{entitlement ? <section className="rounded-[24px] bg-amber p-6"><p className="text-xs font-bold uppercase tracking-[.14em]">Ascended {entitlement.plan}</p><p className="mt-3 text-3xl font-medium capitalize">{entitlement.status.replace('_', ' ')}</p><p className="mt-2 text-sm leading-relaxed">{entitlement.status === 'canceled' ? 'Your access continues' : 'Current billing period ends'} on {new Date(entitlement.periodEnd).toLocaleDateString()}.</p><button type="button" disabled={Boolean(billingBusy)} onClick={portal} className={`${darkButton} mt-5 w-full disabled:opacity-50`}>{billingBusy === 'portal' ? 'Opening…' : 'Manage billing'}</button></section> : config.billing && authStatus === 'authenticated' ? <section className="rounded-[24px] bg-amber p-6"><p className="text-xs font-bold uppercase tracking-[.14em]">Choose your membership</p><div className="mt-4 grid gap-2"><button type="button" disabled={Boolean(billingBusy)} onClick={() => checkout('yearly')} className="rounded-2xl bg-espresso p-4 text-left text-cream disabled:opacity-50"><span className="text-xs font-bold text-amber">BEST VALUE</span><strong className="mt-1 block text-2xl">$59.99 / year</strong><span className="text-xs text-cream/60">About $5 per month</span></button><button type="button" disabled={Boolean(billingBusy)} onClick={() => checkout('monthly')} className="rounded-2xl bg-cream/75 p-4 text-left disabled:opacity-50"><strong className="block text-xl">$9.99 / month</strong><span className="text-xs text-accent">Cancel through the billing portal</span></button></div></section> : null}{billingError && <p role="alert" className="rounded-xl bg-[#f7d5cb] p-4 text-sm">{billingError}</p>}<button type="button" onClick={logout} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-espresso text-sm font-bold text-cream"><Icon name="logout" size={18}/> {authStatus === 'authenticated' ? 'Sign out' : 'Return to sign in'}</button></div></div></>
+  const showMembership = Boolean(entitlement && (hasPaidAccess || !['canceled', 'incomplete_expired'].includes(entitlement.status)))
+  return <><div className="flex flex-wrap items-end justify-between gap-4"><div><p className={eyebrow}>Account</p><h1 className={`mt-2 ${title}`}>Your plan, your preferences.</h1></div><span className={`rounded-full px-3 py-2 text-xs font-bold ${saveStatus === 'error' ? 'bg-[#f7d5cb]' : 'bg-cream'}`}>{authStatus === 'guest' ? 'Not signed in' : saveStatus === 'saving' ? 'Saving…' : saveStatus === 'error' ? 'Save failed' : 'Synced across devices'}</span></div>{saveError && <p role="alert" className="mt-4 rounded-xl bg-[#f7d5cb] p-4 text-sm">{saveError}</p>}<div className="mt-7 grid gap-5 lg:grid-cols-[1fr_.65fr]"><section className={card}><h2 className="text-2xl font-medium">Profile</h2><div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm font-bold">Name<input value={profile.name} onChange={event => setProfile(previous => ({ ...previous, name: event.target.value }))} className={field} /></label><label className="grid gap-2 text-sm font-bold">Email<input value={account?.email ?? profile.email} readOnly className={`${field} opacity-60`} /></label><SettingChoice label="Goal" value={profile.preferences.goal} options={goals} onChange={goal => setProfile(previous => ({ ...previous, preferences: { ...previous.preferences, goal } }))} /><SettingChoice label="Equipment" value={profile.preferences.equipment} options={equipment} onChange={value => setProfile(previous => ({ ...previous, preferences: { ...previous.preferences, equipment: value as Equipment } }))} /></div><p className="mt-5 text-xs leading-relaxed text-accent">{authStatus === 'authenticated' ? 'Changes save automatically.' : 'Sign in to save changes across devices.'}</p></section><div className="grid gap-5"><section className={card}><h2 className="text-2xl font-medium">Notifications</h2><div className="mt-4 grid gap-2"><Toggle label="Workout reminders" checked={profile.settings.workoutReminders} onChange={workoutReminders => updateSettings({ workoutReminders })} /><Toggle label="Weekly progress summary" checked={profile.settings.weeklySummary} onChange={weeklySummary => updateSettings({ weeklySummary })} /><Toggle label="Reduce motion" checked={profile.settings.reducedMotion} onChange={reducedMotion => updateSettings({ reducedMotion })} /></div></section>{showMembership && entitlement ? <section className="rounded-[24px] bg-amber p-6"><p className="text-xs font-bold uppercase tracking-[.14em]">Ascended{entitlement.plan ? ` ${entitlement.plan}` : ''}</p><p className="mt-3 text-3xl font-medium capitalize">{entitlement.status.replace(/_/g, ' ')}</p>{entitlement.periodEnd && <p className="mt-2 text-sm leading-relaxed">{entitlement.status === 'canceled' ? 'Your access continues' : 'Current billing period ends'} on {new Date(entitlement.periodEnd).toLocaleDateString()}.</p>}{config.billing && <button type="button" disabled={Boolean(billingBusy)} onClick={portal} className={`${darkButton} mt-5 w-full disabled:opacity-50`}>{billingBusy === 'portal' ? 'Opening…' : 'Manage billing'}</button>}</section> : config.billing && authStatus === 'authenticated' ? <section className="rounded-[24px] bg-amber p-6"><p className="text-xs font-bold uppercase tracking-[.14em]">Choose your membership</p><div className="mt-4 grid gap-2"><button type="button" disabled={Boolean(billingBusy)} onClick={() => checkout('yearly')} className="rounded-2xl bg-espresso p-4 text-left text-cream disabled:opacity-50"><span className="text-xs font-bold text-amber">BEST VALUE</span><strong className="mt-1 block text-2xl">$59.99 / year</strong><span className="text-xs text-cream/60">About $5 per month</span></button><button type="button" disabled={Boolean(billingBusy)} onClick={() => checkout('monthly')} className="rounded-2xl bg-cream/75 p-4 text-left disabled:opacity-50"><strong className="block text-xl">$9.99 / month</strong><span className="text-xs text-accent">Cancel through the billing portal</span></button></div></section> : null}{confirming && <p role="status" className="rounded-xl bg-card p-4 text-sm">Confirming your membership…</p>}{billingError && <p role="alert" className="rounded-xl bg-[#f7d5cb] p-4 text-sm">{billingError}</p>}<button type="button" onClick={logout} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-espresso text-sm font-bold text-cream"><Icon name="logout" size={18}/> {authStatus === 'authenticated' ? 'Sign out' : 'Return to sign in'}</button></div></div></>
 }
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
