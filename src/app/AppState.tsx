@@ -219,6 +219,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       migrateProgram ? backend.putProgram(hydratedProgram) : null,
       migrateLogs ? backend.postLogs(hydratedLogs) : null,
     ])
+    const sessionEnded = [profileUpload, programUpload, logsUpload].find(result => result.status === 'rejected' && result.reason instanceof ApiError && result.reason.status === 401)
+    if (sessionEnded?.status === 'rejected') throw sessionEnded.reason
     saved.current = {
       profile: profileUpload.status === 'rejected' ? '' : JSON.stringify(hydratedProfile),
       program: programUpload.status === 'rejected' ? '' : JSON.stringify(hydratedProgram),
