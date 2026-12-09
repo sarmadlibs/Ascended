@@ -495,18 +495,17 @@ export default function App() {
         </div>
       </section>
 
-      <div className="bg-amber">
-        <section aria-labelledby="feature-title" className="cinematic relative isolate -mt-px grid min-h-[390px] translate-z-0 place-items-center overflow-hidden rounded-t-[32px] bg-[#302418] py-16 text-cream [backface-visibility:hidden] sm:min-h-[500px] lg:min-h-[560px]">
-          <Photo name="lineup" className="cinematic-photo absolute! inset-[-2px]! -z-20" />
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(36,25,16,.63)_0%,rgba(36,25,16,.82)_56%,#302418_100%)]" />
-          <div className={`${wrap} flex flex-col items-center text-center`} data-reveal>
-            <p className={`${eyebrow} text-amber`}>Your first session</p>
-            <h2 id="feature-title" className={`${heading} mt-4 max-w-[780px]`}>Walk in with <span className="text-amber">a plan.</span></h2>
+      <section aria-labelledby="feature-title" className="bg-cream py-14 sm:py-20 lg:py-24">
+        <div className={wrap} data-reveal>
+          <div className="flex flex-col items-center text-center">
+            <p className={`${eyebrow} text-accent`}>Your first session</p>
+            <h2 id="feature-title" className={`${heading} mt-4 max-w-[780px]`}>Walk in with <span className="text-accent">a plan.</span></h2>
             <p className="mt-5 max-w-[340px] text-base leading-relaxed sm:text-xl">See your lifts, sets, and reps before you even get to the gym.</p>
             {cta(`${amber} mt-6`)}
           </div>
-        </section>
-      </div>
+          <Photo name="lineup" className="mt-8 aspect-[1671/941] w-full rounded-[24px] sm:mt-10" />
+        </div>
+      </section>
 
       <section id="demos" aria-labelledby="demo-title" className="bg-[#302418] pt-3 pb-12 text-cream sm:pb-16 lg:pb-20">
         <div className={wrap} data-reveal>

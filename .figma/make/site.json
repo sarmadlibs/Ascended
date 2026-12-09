@@ -1,10 +1,11 @@
 {
   "description": "An AI personal trainer for people ready to start working out, offering guided sessions, personalized coaching, and affordable yearly or monthly plans.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,
     "ignoreReducedMotion": false
-  }
+  },
+  "title": "Ascended \u2014 Your AI Personal Trainer"
 }
