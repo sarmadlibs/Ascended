@@ -39,7 +39,13 @@ export default function WorkoutExperience() {
   const coach = primaryCoaches.find(item => item.name === profile.coach.name) ?? primaryCoaches[0]
   const startStage = useRef(profile.trainee.stage)
   const leveledUp = phase === 'complete' && profile.trainee.stage > startStage.current
-  const changePhase = (next: Phase) => withViewTransition(() => setPhase(next))
+  const transitioning = useRef(false)
+  const transition = (update: () => void) => {
+    if (transitioning.current) return
+    transitioning.current = true
+    withViewTransition(update).finally(() => { transitioning.current = false })
+  }
+  const changePhase = (next: Phase) => transition(() => setPhase(next))
   const exercises = useMemo(() => readiness === 'Short on time' ? program.nextWorkout.exercises.slice(0, 2) : program.nextWorkout.exercises, [program, readiness])
   const current = exercises[exerciseIndex] ?? exercises[0]
   const totalSets = exercises.reduce((sum, exercise) => sum + exercise.sets, 0)
@@ -65,23 +71,25 @@ export default function WorkoutExperience() {
   function startRest(seconds: number) {
     setRest(seconds)
     setRestTotal(seconds)
-    changePhase('rest')
+    setPhase('rest')
   }
 
   function completeSet() {
-    if (setNumber < current.sets) {
-      setSetNumber(value => value + 1)
-      startRest(readiness === 'Tired' ? 60 : 45)
-      return
-    }
-    if (exerciseIndex < exercises.length - 1) {
-      setExerciseIndex(value => value + 1)
-      setSetNumber(1)
-      startRest(45)
-      return
-    }
-    completeWorkout(readiness)
-    changePhase('complete')
+    transition(() => {
+      if (setNumber < current.sets) {
+        setSetNumber(value => value + 1)
+        startRest(readiness === 'Tired' ? 60 : 45)
+        return
+      }
+      if (exerciseIndex < exercises.length - 1) {
+        setExerciseIndex(value => value + 1)
+        setSetNumber(1)
+        startRest(45)
+        return
+      }
+      completeWorkout(readiness)
+      setPhase('complete')
+    })
   }
 
   if (phase === 'setup') return <div className="mx-auto max-w-6xl">

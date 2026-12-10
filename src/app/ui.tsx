@@ -37,9 +37,12 @@ export function CharacterImage({ src, alt, className = '' }: { src: string; alt:
 
 const prefersMotion = () => window.matchMedia('(prefers-reduced-motion: no-preference)').matches
 
-export function withViewTransition(update: () => void) {
-  if (!('startViewTransition' in document) || !prefersMotion()) return update()
-  document.startViewTransition(() => flushSync(update))
+export function withViewTransition(update: () => void): Promise<void> {
+  if (!('startViewTransition' in document) || !prefersMotion()) {
+    update()
+    return Promise.resolve()
+  }
+  return document.startViewTransition(() => flushSync(update)).updateCallbackDone
 }
 
 export function useInView<T extends Element>(threshold = 0.2) {
