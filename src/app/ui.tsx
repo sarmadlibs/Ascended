@@ -35,7 +35,7 @@ export function CharacterImage({ src, alt, className = '' }: { src: string; alt:
   return <div className={`${position}overflow-hidden ${className}`} style={{ backgroundColor: characterBackgroundFor(src) }}><img src={src} alt={alt} className="absolute inset-0 size-full object-contain" /></div>
 }
 
-const prefersMotion = () => window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+const prefersMotion = () => !document.documentElement.hasAttribute('data-reduced-motion') && window.matchMedia('(prefers-reduced-motion: no-preference)').matches
 
 export function withViewTransition(update: () => void): Promise<void> {
   if (!('startViewTransition' in document) || !prefersMotion()) {
