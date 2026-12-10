@@ -30,7 +30,8 @@ export function Logo({ light = false }: { light?: boolean }) {
 }
 
 export function CharacterImage({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
-  return <div className={`relative overflow-hidden ${className}`} style={{ backgroundColor: characterBackgroundFor(src) }}><img src={src} alt={alt} className="absolute inset-0 size-full object-contain" /></div>
+  const position = /(^|\s)(absolute|fixed)(\s|$)/.test(className) ? '' : 'relative '
+  return <div className={`${position}overflow-hidden ${className}`} style={{ backgroundColor: characterBackgroundFor(src) }}><img src={src} alt={alt} className="absolute inset-0 size-full object-contain" /></div>
 }
 
 const nav = [
