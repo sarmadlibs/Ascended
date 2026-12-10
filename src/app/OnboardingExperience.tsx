@@ -23,7 +23,11 @@ function Option({ active, children, detail, onClick, compact = false }: { active
 }
 
 export default function OnboardingExperience() {
-  const { profile, setProfile } = useAppState()
+  const { authStatus, profile, setProfile, signout } = useAppState()
+  async function exitSetup() {
+    if (authStatus === 'authenticated') await signout().catch(() => undefined)
+    navigate('/')
+  }
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const [draft, setDraft] = useState(profile)
@@ -46,7 +50,7 @@ export default function OnboardingExperience() {
         <div className="pointer-events-none absolute -right-24 -bottom-24 size-64 rounded-full bg-amber/10 blur-3xl" />
       </aside>
       <div className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-1 flex-col">
-        <header className="flex h-20 items-center justify-between px-5 sm:px-8 lg:justify-end"><div className="lg:hidden"><Logo /></div><button type="button" onClick={() => navigate('/', { state: { exitSetup: true } })} className="min-h-11 rounded-full bg-card px-4 text-xs font-bold">Exit setup</button></header>
+        <header className="flex h-20 items-center justify-between px-5 sm:px-8 lg:justify-end"><div className="lg:hidden"><Logo /></div><button type="button" onClick={exitSetup} className="min-h-11 rounded-full bg-card px-4 text-xs font-bold">Exit setup</button></header>
         <div className="mx-5 h-1 overflow-hidden rounded-full bg-card sm:mx-8 lg:hidden"><div className="h-full rounded-full bg-amber transition-[width] duration-700 ease-fluid" style={{ width: `${progress}%` }} /></div>
         <section key={step} className="grid flex-1 items-center gap-8 px-5 py-8 motion-safe:animate-stage-in sm:px-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(330px,.92fr)] lg:px-12 xl:gap-14 xl:px-16">
           <div className="mx-auto w-full max-w-2xl">

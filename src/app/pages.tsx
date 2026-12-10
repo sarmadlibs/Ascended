@@ -17,7 +17,7 @@ const field = 'min-h-13 w-full rounded-xl border border-espresso/10 bg-card px-4
 const authBenefits = ['A plan built around your real week', 'Sessions that adapt when life changes', 'Progress without guilt or punishment']
 
 export function AuthPage() {
-  const { authStatus, authError, config, profile, signin, signup, startGoogle } = useAppState()
+  const { account, authStatus, authError, config, profile, signin, signout, signup, startGoogle } = useAppState()
   const navigate = useNavigate()
   const [search] = useSearchParams()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
@@ -45,7 +45,19 @@ export function AuthPage() {
       setSubmitting(false)
     }
   }
-  if (authStatus === 'authenticated') return <Navigate to={profile.onboardingComplete ? '/app/today' : '/onboarding'} replace />
+  async function switchAccount() {
+    setNotice('')
+    setSubmitting(true)
+    try {
+      await signout()
+    } catch (error) {
+      setNotice(getErrorMessage(error))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+  const signedIn = authStatus === 'authenticated' && !submitting
+  const home = profile.onboardingComplete ? '/app/today' : '/onboarding'
   return <main className="relative min-h-dvh overflow-hidden bg-cream text-ink lg:grid lg:grid-cols-[minmax(480px,.88fr)_minmax(540px,1.12fr)]">
     <div className="pointer-events-none absolute -top-48 -left-32 size-[420px] rounded-full bg-amber/20 blur-3xl lg:hidden" />
     <section className="relative z-10 flex min-h-dvh flex-col px-5 py-5 sm:px-9 sm:py-7 lg:px-[clamp(2.5rem,5vw,5.5rem)] lg:py-9">
@@ -57,6 +69,11 @@ export function AuthPage() {
           <h1 className="mt-3 text-balance text-[clamp(3rem,8vw,5.1rem)] leading-[.92] font-medium tracking-[-.065em]">{mode === 'signin' ? 'Ready when you are.' : 'Make training feel obvious.'}</h1>
           <p className="mt-4 max-w-md text-base leading-relaxed text-accent">{mode === 'signin' ? 'Your plan, coach, and next session are exactly where you left them.' : 'Tell us about your real life. We’ll turn it into a plan you can actually follow.'}</p>
         </div>
+        {signedIn ? <div className="mt-7 grid gap-3 rounded-2xl bg-card p-5 motion-safe:animate-auth-fields">
+          <p className="text-sm text-accent">Signed in as <strong className="block text-base text-ink wrap-anywhere">{account?.email || profile.email}</strong></p>
+          <Link to={home} replace className={`${darkButton} group mt-1 w-full`}>{profile.onboardingComplete ? 'Continue to today' : 'Continue setup'} <span className="transition-transform group-hover:translate-x-1"><Icon name="arrow" size={16}/></span></Link>
+          <button type="button" onClick={switchAccount} className="min-h-12 w-full rounded-full border border-espresso/12 bg-cream/70 text-sm font-bold transition hover:bg-white">Use a different account</button>
+        </div> : <>
         <div role="tablist" aria-label="Account access" className="relative mt-7 grid grid-cols-2 rounded-2xl bg-card p-1.5">
           <span aria-hidden="true" className={`absolute inset-y-1.5 w-[calc(50%-6px)] rounded-xl bg-espresso shadow-[0_8px_24px_rgba(69,52,33,.18)] transition-transform duration-500 ease-fluid ${mode === 'signup' ? 'translate-x-full' : ''}`} />
           <button role="tab" aria-selected={mode === 'signin'} type="button" onClick={() => { setMode('signin'); setNotice('') }} className={`relative z-10 min-h-11 rounded-xl text-sm font-bold transition-colors duration-300 ${mode === 'signin' ? 'text-cream' : 'text-accent'}`}>Sign in</button>
@@ -69,6 +86,7 @@ export function AuthPage() {
           <button disabled={submitting} className={`${darkButton} group mt-1 w-full overflow-hidden shadow-[0_14px_32px_rgba(69,52,33,.2)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(69,52,33,.26)] disabled:translate-y-0 disabled:opacity-60`}>{submitting ? <><span className="size-4 animate-spin rounded-full border-2 border-cream/30 border-t-cream" />Opening your plan…</> : <>{mode === 'signin' ? 'Open my plan' : 'Create my plan'} <span className="transition-transform duration-300 group-hover:translate-x-1"><Icon name="arrow" size={17} /></span></>}</button>
         </form>
         {config.google && <><div className="my-5 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.14em] text-accent"><span className="h-px flex-1 bg-espresso/10" />or continue with<span className="h-px flex-1 bg-espresso/10" /></div><button type="button" onClick={startGoogle} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-espresso/12 bg-white text-sm font-bold shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-espresso/25 hover:shadow-md"><span className="grid size-7 place-items-center rounded-full bg-card font-extrabold">G</span> Google</button></>}
+        </>}
         {notice && <p role="alert" aria-live="polite" className="mt-4 flex items-start gap-3 rounded-2xl border border-accent/10 bg-amber/45 p-4 text-sm leading-relaxed motion-safe:animate-arrive"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-espresso text-[10px] font-bold text-cream">!</span>{notice}</p>}
         <Link to="/onboarding" className="group mt-5 flex min-h-11 items-center justify-center gap-2 text-sm font-bold text-accent transition hover:text-espresso">Explore Ascended <span className="transition-transform group-hover:translate-x-1"><Icon name="arrow" size={15}/></span></Link>
       </div>
