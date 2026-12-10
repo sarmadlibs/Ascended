@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter, Navigate, useLocation } from 'react-router'
 import {
   AccountPage,
   AppIndex,
@@ -23,8 +23,11 @@ function LoadingSession() {
 
 function LandingRoute() {
   const { authStatus, profile } = useAppState()
+  const location = useLocation()
   if (authStatus === 'loading') return <LoadingSession />
-  if (authStatus === 'authenticated') {
+  // "Exit setup" in onboarding lands here; don't bounce a signed-in user straight back into setup.
+  const exitedSetup = (location.state as { exitSetup?: boolean } | null)?.exitSetup && !profile.onboardingComplete
+  if (authStatus === 'authenticated' && !exitedSetup) {
     // Stripe Checkout and the Billing Portal return to /#account; a cancelled checkout returns to /#pricing.
     if (window.location.hash === '#account') return <Navigate to="/app/account?billing=return" replace />
     if (window.location.hash === '#pricing') return <Navigate to="/app/account" replace />
