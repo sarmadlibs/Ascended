@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { createBrowserRouter, Navigate, useLocation } from 'react-router'
 import {
   AccountPage,
@@ -24,9 +25,11 @@ function LoadingSession() {
 function LandingRoute() {
   const { authStatus, profile } = useAppState()
   const location = useLocation()
-  if (authStatus === 'loading') return <LoadingSession />
   // "Exit setup" in onboarding lands here; don't bounce a signed-in user straight back into setup.
-  const exitedSetup = (location.state as { exitSetup?: boolean } | null)?.exitSetup && !profile.onboardingComplete
+  // Kept in state because in-page anchor links (#pricing, …) create a new history entry without location.state.
+  const [cameFromSetup] = useState(() => Boolean((location.state as { exitSetup?: boolean } | null)?.exitSetup))
+  if (authStatus === 'loading') return <LoadingSession />
+  const exitedSetup = cameFromSetup && !profile.onboardingComplete
   if (authStatus === 'authenticated' && !exitedSetup) return <Navigate to={profile.onboardingComplete ? '/app/today' : '/onboarding'} replace />
   return <LandingPage />
 }
