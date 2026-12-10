@@ -8,7 +8,7 @@ type TraineeCharacterProps = {
   characterStyle?: 'masculine' | 'feminine'
 }
 
-const stageNames = ['First steps', 'Building rhythm', 'Getting stronger', 'In your element']
+export const stageNames = ['First steps', 'Building rhythm', 'Getting stronger', 'In your element']
 
 export default function TraineeCharacter({
   name,

@@ -18,6 +18,15 @@
   --animate-coach-shot: coach-shot 880ms var(--ease-fluid) both;
   --animate-auth-shift: auth-shift 560ms var(--ease-fluid) both;
   --animate-auth-fields: auth-fields 620ms 70ms var(--ease-fluid) both;
+  --animate-pop: pop 380ms var(--ease-fluid);
+  --animate-check-draw: check-draw 460ms 80ms var(--ease-fluid) both;
+  --animate-step-next: step-next 620ms var(--ease-fluid) both;
+  --animate-step-back: step-back 620ms var(--ease-fluid) both;
+  --animate-tick: tick 420ms var(--ease-fluid) both;
+  --animate-badge-in: badge-in 720ms var(--ease-fluid) both;
+  --animate-confetti: confetti 1300ms cubic-bezier(.2, .7, .3, 1) both;
+  --animate-stage-up: stage-up 1100ms var(--ease-fluid) both;
+  --animate-halo: halo 2400ms ease-in-out infinite;
 
   @keyframes arrive {
     from { opacity: 0.75; transform: translateY(9px); }
@@ -42,6 +51,85 @@
   @keyframes auth-fields {
     from { opacity: 0; transform: translateY(16px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.07); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes check-draw {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes step-next {
+    from { opacity: 0; transform: translateX(48px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes step-back {
+    from { opacity: 0; transform: translateX(-48px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes tick {
+    from { opacity: .35; transform: translateY(-10px) scale(.94); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes badge-in {
+    0% { opacity: 0; transform: scale(.3) rotate(-25deg); }
+    60% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+
+  @keyframes confetti {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+    100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+  }
+
+  @keyframes stage-up {
+    0% { opacity: 0; transform: translateY(24px) scale(.82); filter: blur(10px) brightness(1.6); }
+    55% { opacity: 1; filter: blur(0) brightness(1.25); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0) brightness(1); }
+  }
+
+  @keyframes halo {
+    0%, 100% { opacity: .45; transform: scale(.94); }
+    50% { opacity: .85; transform: scale(1.04); }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(page) {
+    animation: page-out 180ms ease-in both;
+  }
+
+  ::view-transition-new(page) {
+    animation: page-in 420ms var(--ease-fluid) both;
+  }
+
+  ::view-transition-group(coach-hero) {
+    animation-duration: 560ms;
+    animation-timing-function: var(--ease-fluid);
+  }
+
+  @keyframes page-out {
+    to { opacity: 0; transform: translateY(-6px); }
+  }
+
+  @keyframes page-in {
+    from { opacity: 0; transform: translateY(12px); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
