@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import LandingPage from '../App'
@@ -60,8 +61,8 @@ export function AuthPage() {
   const home = profile.onboardingComplete ? '/app/today' : '/onboarding'
   return <main className="relative min-h-dvh overflow-hidden bg-cream text-ink lg:grid lg:grid-cols-[minmax(480px,.88fr)_minmax(540px,1.12fr)]">
     <div className="pointer-events-none absolute -top-48 -left-32 size-[420px] rounded-full bg-amber/20 blur-3xl lg:hidden" />
-    <section className="relative z-10 flex min-h-dvh flex-col px-5 py-5 sm:px-9 sm:py-7 lg:px-[clamp(2.5rem,5vw,5.5rem)] lg:py-8 [@media(min-width:64rem)_and_(max-height:68rem)]:py-5">
-      <div className="flex items-center justify-between"><Link to="/" className="w-fit transition-transform duration-300 hover:-translate-y-0.5"><Logo /></Link><Link to="/" className="rounded-full border border-espresso/10 bg-cream/70 px-4 py-2.5 text-xs font-bold text-accent backdrop-blur-md transition hover:border-espresso/25 hover:text-espresso">Back home</Link></div>
+    <section className="relative z-10 flex min-h-dvh flex-col px-5 pt-[calc(1.25rem+var(--safe-top))] pb-[calc(1.25rem+var(--safe-bottom))] sm:px-9 sm:py-7 lg:px-[clamp(2.5rem,5vw,5.5rem)] lg:py-8 [@media(min-width:64rem)_and_(max-height:68rem)]:py-5">
+      <div className="flex items-center justify-between"><Link to="/" className="w-fit transition-transform duration-300 hover:-translate-y-0.5"><Logo /></Link>{!Capacitor.isNativePlatform() && <Link to="/" className="rounded-full border border-espresso/10 bg-cream/70 px-4 py-2.5 text-xs font-bold text-accent backdrop-blur-md transition hover:border-espresso/25 hover:text-espresso">Back home</Link>}</div>
       <div className="mx-auto my-auto w-full max-w-[460px] py-10 sm:py-14 lg:py-8 [@media(min-width:64rem)_and_(max-height:68rem)]:py-4">
         <div className="mb-7 flex items-center gap-3 lg:hidden"><div className="flex -space-x-2">{['maya','marcus','leo'].map(name => <img key={name} src={`/images/coaches/${name}-${name === 'maya' ? 'band' : name === 'marcus' ? 'carry' : 'squat'}.webp`} alt="" className="size-10 rounded-full border-2 border-cream bg-card object-cover" />)}</div><p className="text-xs font-bold leading-tight text-accent">Seven specialists.<br/>One clear next move.</p></div>
         <div key={mode} className="motion-safe:animate-auth-shift">

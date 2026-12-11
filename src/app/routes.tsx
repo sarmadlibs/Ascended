@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { createBrowserRouter, Navigate } from 'react-router'
 import {
   AccountPage,
@@ -25,6 +26,7 @@ function LandingRoute() {
   const { authStatus, profile } = useAppState()
   if (authStatus === 'loading') return <LoadingSession />
   if (authStatus === 'authenticated') return <Navigate to={profile.onboardingComplete ? '/app/today' : '/onboarding'} replace />
+  if (Capacitor.isNativePlatform()) return <Navigate to="/auth" replace />
   return <LandingPage />
 }
 
