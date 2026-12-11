@@ -162,6 +162,7 @@ function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
   const [active, setActive] = useState(0)
   const [hovering, setHovering] = useState(false)
   const [held, setHeld] = useState(false)
+  const nextButton = useRef<HTMLButtonElement>(null)
   const paused = hovering || held
 
   useEffect(() => {
@@ -213,8 +214,8 @@ function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
             <div className="xl:text-right"><p className="text-5xl font-medium text-amber">{slide.stat}</p><p className="mt-1 text-sm font-semibold">{slide.statLabel}</p></div>
           </div>
           <div className="absolute top-5 right-5 flex gap-2" aria-label="Carousel controls">
-            {held && <span className="grid min-h-10 place-items-center rounded-full bg-[#21170f]/70 px-4 text-xs font-semibold backdrop-blur-xl motion-safe:animate-arrive">Paused · click to resume</span>}
-            <button type="button" onClick={event => { event.stopPropagation(); setActive(index => (index + 1) % experienceSlides.length) }} className="grid size-10 place-items-center rounded-full bg-amber text-espresso" aria-label="Next slide"><Icon name="right" size={17} /></button>
+            {held && <button type="button" onClick={event => { event.stopPropagation(); setHeld(false); nextButton.current?.focus() }} className="min-h-10 rounded-full bg-[#21170f]/70 px-4 text-xs font-semibold backdrop-blur-xl motion-safe:animate-arrive">Paused · click to resume</button>}
+            <button ref={nextButton} type="button" onClick={event => { event.stopPropagation(); setActive(index => (index + 1) % experienceSlides.length) }} className="grid size-10 place-items-center rounded-full bg-amber text-espresso" aria-label="Next slide"><Icon name="right" size={17} /></button>
           </div>
         </div>
       </div>
