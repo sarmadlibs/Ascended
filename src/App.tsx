@@ -160,13 +160,15 @@ function Wordmark() {
 
 function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
   const [active, setActive] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [hovering, setHovering] = useState(false)
+  const [held, setHeld] = useState(false)
+  const paused = hovering || held
 
   useEffect(() => {
     if (paused || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return
-    const timer = window.setInterval(() => setActive(index => (index + 1) % experienceSlides.length), 5200)
-    return () => window.clearInterval(timer)
-  }, [paused])
+    const timer = window.setTimeout(() => setActive(index => (index + 1) % experienceSlides.length), 3500)
+    return () => window.clearTimeout(timer)
+  }, [active, paused])
 
   const slide = experienceSlides[active]
 
@@ -196,14 +198,14 @@ function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
         <p className="mt-2 text-center text-xs text-cream/60">Swipe to follow the day</p>
       </div>
 
-      <div className="mt-9 hidden grid-cols-[0.42fr_1fr] gap-5 lg:grid" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false) }}>
+      <div className="mt-9 hidden grid-cols-[0.42fr_1fr] gap-5 lg:grid" onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)} onFocusCapture={() => setHovering(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setHovering(false) }}>
         <div role="tablist" aria-label="A day with Ascended" className="grid content-stretch gap-2">
-          {experienceSlides.map((item, index) => <button key={item.title} id={`experience-tab-${index}`} role="tab" aria-selected={active === index} aria-controls={`experience-panel-${index}`} type="button" onClick={() => setActive(index)} className={`group flex min-h-24 items-center gap-4 rounded-xl p-4 text-left transition-[background-color,transform] duration-500 ease-fluid ${active === index ? 'bg-cream text-ink' : 'bg-cream/8 hover:bg-cream/12'}`}>
+          {experienceSlides.map((item, index) => <button key={item.title} id={`experience-tab-${index}`} role="tab" aria-selected={active === index} aria-controls={`experience-panel-${index}`} type="button" onClick={() => { setActive(index); setHeld(true) }} className={`group flex min-h-24 items-center gap-4 rounded-xl p-4 text-left transition-[background-color,transform] duration-500 ease-fluid ${active === index ? 'bg-cream text-ink' : 'bg-cream/8 hover:bg-cream/12'}`}>
             <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${active === index ? 'bg-amber' : 'bg-cream/10'}`}>0{index + 1}</span>
             <span><span className={`block text-xs font-semibold ${active === index ? 'text-accent' : 'text-amber'}`}>{item.eyebrow}</span><span className="mt-1 block text-lg font-medium">{item.title}</span></span>
           </button>)}
         </div>
-        <div id={`experience-panel-${active}`} role="tabpanel" aria-labelledby={`experience-tab-${active}`} className="relative min-h-[510px] overflow-hidden rounded-2xl">
+        <div id={`experience-panel-${active}`} role="tabpanel" aria-labelledby={`experience-tab-${active}`} onClick={() => setHeld(value => !value)} className="relative min-h-[510px] cursor-pointer overflow-hidden rounded-2xl">
           <Photo key={slide.image} name={slide.image} className="absolute! inset-0 motion-safe:animate-coach-shot" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#21170f]/90 via-transparent to-[#21170f]/15" />
           <div key={active} className={`${darkGlass} absolute right-5 bottom-5 left-5 grid gap-5 rounded-2xl p-7 motion-safe:animate-arrive xl:grid-cols-[1fr_auto] xl:items-end`}>
@@ -211,8 +213,8 @@ function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
             <div className="xl:text-right"><p className="text-5xl font-medium text-amber">{slide.stat}</p><p className="mt-1 text-sm font-semibold">{slide.statLabel}</p></div>
           </div>
           <div className="absolute top-5 right-5 flex gap-2" aria-label="Carousel controls">
-            <button type="button" onClick={() => setPaused(value => !value)} className="min-h-10 rounded-full bg-[#21170f]/70 px-4 text-xs font-semibold backdrop-blur-xl">{paused ? 'Play' : 'Pause'}</button>
-            <button type="button" onClick={() => setActive(index => (index + 1) % experienceSlides.length)} className="grid size-10 place-items-center rounded-full bg-amber text-espresso" aria-label="Next slide"><Icon name="right" size={17} /></button>
+            {held && <span className="grid min-h-10 place-items-center rounded-full bg-[#21170f]/70 px-4 text-xs font-semibold backdrop-blur-xl motion-safe:animate-arrive">Paused · click to resume</span>}
+            <button type="button" onClick={event => { event.stopPropagation(); setActive(index => (index + 1) % experienceSlides.length) }} className="grid size-10 place-items-center rounded-full bg-amber text-espresso" aria-label="Next slide"><Icon name="right" size={17} /></button>
           </div>
         </div>
       </div>
