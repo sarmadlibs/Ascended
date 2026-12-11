@@ -207,14 +207,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setAuthStatus('loading')
     const me = await backend.me()
     setAccount(me)
-    const remoteProfile = await backend.getProfile()
+    // Apply nothing until all three documents load, so a partial failure never leaves a restored profile in guest mode.
+    const [remoteProfile, remoteProgram, remoteLogs] = await Promise.all([backend.getProfile(), backend.getProgram(), backend.getLogs()])
     const hydratedProfile = mergeProfile(remoteProfile, me.email)
-    setProfile(hydratedProfile)
-    const remoteProgram = await backend.getProgram()
     const hydratedProgram = mergeProgram(remoteProgram)
-    setProgram(hydratedProgram)
-    const remoteLogs = await backend.getLogs()
     const hydratedLogs = mergeLogs(remoteLogs)
+    setProfile(hydratedProfile)
+    setProgram(hydratedProgram)
     setLogs(hydratedLogs)
     saved.current = {
       profile: JSON.stringify(hydratedProfile),
@@ -228,7 +227,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    setUnauthorizedHandler(message => {
+    setUnauthorizedHandler(() => {
+      const message = 'Your session has ended. Sign in again to continue.'
       endSession(message)
       if (!window.location.pathname.startsWith('/auth')) {
         window.location.assign(`/auth?error=${encodeURIComponent(message)}`)
@@ -249,7 +249,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
     backend.config().then(setConfig).catch(error => setAuthError(error instanceof Error ? error.message : String(error)))
     if (google.token || getStoredToken()) {
-      hydrate().catch(error => endSession(error instanceof Error ? error.message : String(error)))
+      hydrate().catch(error => {
+        // Only a 401 ends the session; a network or server error keeps the token so a reload can retry.
+        if (error instanceof ApiError && error.status === 401) return
+        setAuthStatus('guest')
+        setAuthError(getErrorMessage(error))
+      })
     } else {
       setAuthStatus('guest')
     }
@@ -324,7 +329,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setProfile,
     setProgram,
     completeWorkout: readiness => {
-      if (logs.workouts.some(log => log.workoutId === program.nextWorkout.id)) return
+      // Guards against a double submit; the same planned workout can be logged again on another day.
+      const today = new Date().toDateString()
+      if (logs.workouts.some(log => log.workoutId === program.nextWorkout.id && new Date(log.completedAt).toDateString() === today)) return
       const entry = {
         id: `log-${Date.now()}`,
         workoutId: program.nextWorkout.id,
