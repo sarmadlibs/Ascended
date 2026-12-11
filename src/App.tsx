@@ -54,11 +54,11 @@ function CharacterArt({ src, alt, className = '' }: { src: string; alt: string; 
 }
 
 const demos = [
-  { title: 'Barbell deadlift', category: 'Lower body', image: 'deadlift', coach: 'Marcus', cue: 'Start with the bar over the middle of your feet. Push the floor away and keep the bar close as you stand.' },
-  { title: 'Dumbbell curl', category: 'Upper body', image: 'curl', coach: 'Maya', cue: 'Keep your elbows near your sides. Curl without swinging, then lower each dumbbell slowly.' },
-  { title: 'Goblet squat', category: 'Lower body', image: 'squat', coach: 'Leo', cue: 'Hold a dumbbell close to your chest. Sit down between your hips, then drive through your feet to stand.' },
-  { title: 'Farmer carry', category: 'Full body', image: 'carry', coach: 'Marcus', cue: 'Hold a weight at each side. Stand tall and take short, controlled steps without leaning.' },
-  { title: 'Seated dumbbell press', category: 'Upper body', image: 'press', coach: 'Frank', cue: 'Sit tall against the bench. Press the dumbbells overhead, then lower them with control.' },
+  { title: 'Barbell deadlift', category: 'Lower body', image: 'deadlift', coach: 'Marcus', cue: 'Start with the bar over the middle of your feet. Push the floor away and keep the bar close as you stand.', steps: ['Stand with the bar over the middle of your feet.', 'Hinge at your hips and grip the bar just outside your legs.', 'Brace your trunk and push the floor away, keeping the bar close.', 'Stand tall, then lower the bar the same way.'] },
+  { title: 'Dumbbell curl', category: 'Upper body', image: 'curl', coach: 'Maya', cue: 'Keep your elbows near your sides. Curl without swinging, then lower each dumbbell slowly.', steps: ['Stand tall with a dumbbell in each hand, palms forward.', 'Keep your elbows by your sides.', 'Curl the dumbbells up without swinging.', 'Lower each one slowly back to the start.'] },
+  { title: 'Goblet squat', category: 'Lower body', image: 'squat', coach: 'Leo', cue: 'Hold a dumbbell close to your chest. Sit down between your hips, then drive through your feet to stand.', steps: ['Hold one dumbbell upright against your chest.', 'Stand with your feet a little wider than your hips.', 'Sit down between your hips as low as feels steady.', 'Drive through your whole foot to stand tall.'] },
+  { title: 'Farmer carry', category: 'Full body', image: 'carry', coach: 'Marcus', cue: 'Hold a weight at each side. Stand tall and take short, controlled steps without leaning.', steps: ['Pick up a weight in each hand with a flat back.', 'Stand tall with your shoulders down and back.', 'Walk with short, controlled steps without leaning.', 'Stop, then bend your knees to set the weights down.'] },
+  { title: 'Seated dumbbell press', category: 'Upper body', image: 'press', coach: 'Frank', cue: 'Sit tall against the bench. Press the dumbbells overhead, then lower them with control.', steps: ['Sit tall with your back against the bench.', 'Hold the dumbbells at shoulder height, palms forward.', 'Press them overhead until your arms are straight.', 'Lower them with control back to your shoulders.'] },
 ] as const
 
 const steps = [
@@ -349,7 +349,7 @@ export default function App() {
               <Photo name={demo.image} className="size-9 shrink-0 rounded-lg max-sm:[&_span]:text-cream sm:h-10 sm:w-12" />
               <span className="min-w-0 flex-1 text-sm font-semibold sm:text-base">{demo.title}</span>
               <span className="shrink-0 text-sm font-bold text-accent">3 × {[8, 10, 12][index]}</span>
-              <span className="mr-1 grid size-7 shrink-0 place-items-center rounded-full bg-card"><Icon name="play" size={15} /></span>
+              <span className="mr-1 grid size-7 shrink-0 place-items-center rounded-full bg-card"><Icon name="right" size={15} /></span>
             </button>)}
           </div>
         </article>
@@ -537,7 +537,7 @@ export default function App() {
                   <p className="text-xs font-bold tracking-[0.09em] text-amber uppercase">{demo.coach} · {demo.category}</p>
                   <h3 className="mt-1 text-[clamp(1.05rem,2vw,1.45rem)] leading-snug font-semibold tracking-[-0.025em]">{demo.title}</h3>
                 </div>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber text-espresso transition-colors group-hover:bg-cream sm:size-9"><Icon name="play" size={17} /></span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber text-espresso transition-colors group-hover:bg-cream sm:size-9"><Icon name="right" size={17} /></span>
               </div>
             </button>)}
           </div>
@@ -742,8 +742,12 @@ export default function App() {
         {overlay.type === 'demo' && <>
           <h2 id="dialog-title" className="text-3xl font-extrabold tracking-[-0.06em]">{demos[overlay.index].title}</h2>
           <div key={overlay.index} className="motion-safe:animate-arrive">
-            <Photo name={demos[overlay.index].image} className="mt-4 aspect-video rounded-2xl" />
+            <div className="relative mt-4">
+              <Photo name={demos[overlay.index].image} className="aspect-video rounded-2xl" />
+              <span className={`${darkGlass} absolute bottom-3 left-3 rounded-full px-3 py-1.5 text-xs font-bold text-cream`}>Demo clip coming soon</span>
+            </div>
             <p className="mt-4 text-base leading-relaxed">{demos[overlay.index].cue}</p>
+            <ol className="mt-3 grid list-decimal gap-1.5 pl-5 text-sm leading-relaxed">{demos[overlay.index].steps.map(step => <li key={step}>{step}</li>)}</ol>
           </div>
           <div className="mt-5 flex flex-wrap justify-between gap-2">
             <button type="button" className={`${pill} bg-card hover:bg-amber`} onClick={() => showDemo((overlay.index - 1 + demos.length) % demos.length)}><Icon name="left" size={17} /> Previous</button>
