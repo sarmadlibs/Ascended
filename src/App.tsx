@@ -160,13 +160,16 @@ function Wordmark() {
 
 function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
   const [active, setActive] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [hovering, setHovering] = useState(false)
+  const [held, setHeld] = useState(false)
+  const nextButton = useRef<HTMLButtonElement>(null)
+  const paused = hovering || held
 
   useEffect(() => {
     if (paused || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return
-    const timer = window.setInterval(() => setActive(index => (index + 1) % experienceSlides.length), 5200)
-    return () => window.clearInterval(timer)
-  }, [paused])
+    const timer = window.setTimeout(() => setActive(index => (index + 1) % experienceSlides.length), 3500)
+    return () => window.clearTimeout(timer)
+  }, [active, paused])
 
   const slide = experienceSlides[active]
 
@@ -196,14 +199,14 @@ function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
         <p className="mt-2 text-center text-xs text-cream/60">Swipe to follow the day</p>
       </div>
 
-      <div className="mt-9 hidden grid-cols-[0.42fr_1fr] gap-5 lg:grid" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false) }}>
+      <div className="mt-9 hidden grid-cols-[0.42fr_1fr] gap-5 lg:grid" onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)} onFocusCapture={() => setHovering(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setHovering(false) }}>
         <div role="tablist" aria-label="A day with Ascended" className="grid content-stretch gap-2">
-          {experienceSlides.map((item, index) => <button key={item.title} id={`experience-tab-${index}`} role="tab" aria-selected={active === index} aria-controls={`experience-panel-${index}`} type="button" onClick={() => setActive(index)} className={`group flex min-h-24 items-center gap-4 rounded-xl p-4 text-left transition-[background-color,transform] duration-500 ease-fluid ${active === index ? 'bg-cream text-ink' : 'bg-cream/8 hover:bg-cream/12'}`}>
+          {experienceSlides.map((item, index) => <button key={item.title} id={`experience-tab-${index}`} role="tab" aria-selected={active === index} aria-controls={`experience-panel-${index}`} type="button" onClick={() => { setActive(index); setHeld(true) }} className={`group flex min-h-24 items-center gap-4 rounded-xl p-4 text-left transition-[background-color,transform] duration-500 ease-fluid ${active === index ? 'bg-cream text-ink' : 'bg-cream/8 hover:bg-cream/12'}`}>
             <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${active === index ? 'bg-amber' : 'bg-cream/10'}`}>0{index + 1}</span>
             <span><span className={`block text-xs font-semibold ${active === index ? 'text-accent' : 'text-amber'}`}>{item.eyebrow}</span><span className="mt-1 block text-lg font-medium">{item.title}</span></span>
           </button>)}
         </div>
-        <div id={`experience-panel-${active}`} role="tabpanel" aria-labelledby={`experience-tab-${active}`} className="relative min-h-[510px] overflow-hidden rounded-2xl">
+        <div id={`experience-panel-${active}`} role="tabpanel" aria-labelledby={`experience-tab-${active}`} onClick={() => setHeld(value => !value)} className="relative min-h-[510px] cursor-pointer overflow-hidden rounded-2xl">
           <Photo key={slide.image} name={slide.image} className="absolute! inset-0 motion-safe:animate-coach-shot" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#21170f]/90 via-transparent to-[#21170f]/15" />
           <div key={active} className={`${darkGlass} absolute right-5 bottom-5 left-5 grid gap-5 rounded-2xl p-7 motion-safe:animate-arrive xl:grid-cols-[1fr_auto] xl:items-end`}>
@@ -211,8 +214,8 @@ function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
             <div className="xl:text-right"><p className="text-5xl font-medium text-amber">{slide.stat}</p><p className="mt-1 text-sm font-semibold">{slide.statLabel}</p></div>
           </div>
           <div className="absolute top-5 right-5 flex gap-2" aria-label="Carousel controls">
-            <button type="button" onClick={() => setPaused(value => !value)} className="min-h-10 rounded-full bg-[#21170f]/70 px-4 text-xs font-semibold backdrop-blur-xl">{paused ? 'Play' : 'Pause'}</button>
-            <button type="button" onClick={() => setActive(index => (index + 1) % experienceSlides.length)} className="grid size-10 place-items-center rounded-full bg-amber text-espresso" aria-label="Next slide"><Icon name="right" size={17} /></button>
+            {held && <button type="button" onClick={event => { event.stopPropagation(); setHeld(false); nextButton.current?.focus() }} className="min-h-10 rounded-full bg-[#21170f]/70 px-4 text-xs font-semibold backdrop-blur-xl motion-safe:animate-arrive">Paused · click to resume</button>}
+            <button ref={nextButton} type="button" onClick={event => { event.stopPropagation(); setActive(index => (index + 1) % experienceSlides.length) }} className="grid size-10 place-items-center rounded-full bg-amber text-espresso" aria-label="Next slide"><Icon name="right" size={17} /></button>
           </div>
         </div>
       </div>
@@ -641,7 +644,7 @@ export default function App() {
             </div>
             <aside className="relative overflow-hidden rounded-[28px] bg-amber p-6 text-espresso sm:p-8">
               <div className="relative z-10"><p className={`${eyebrow} text-accent`}>Ascended loyalty</p><h3 className="mt-3 text-[clamp(2.3rem,5vw,4rem)] leading-[.95] font-medium tracking-[-.055em]">Showing up should give something back.</h3>
-                <div className="mt-7 grid gap-2"><div className="rounded-2xl bg-cream/70 p-4"><p className="text-[10px] font-extrabold tracking-[.13em] text-accent uppercase">Community draw</p><p className="mt-2 text-lg font-bold">One year of gym membership</p><p className="mt-1 text-sm leading-relaxed text-accent">An eligible member will have a full year of gym membership covered.</p></div><div className="rounded-2xl bg-cream/70 p-4"><p className="text-[10px] font-extrabold tracking-[.13em] text-accent uppercase">Consistency drops</p><p className="mt-2 text-lg font-bold">Supplements and recovery rewards</p><p className="mt-1 text-sm leading-relaxed text-accent">Steady training builds loyalty progress toward useful member rewards.</p></div></div>
+                <div className="mt-7 grid gap-2"><div className="rounded-2xl bg-cream/70 p-4"><p className="text-[10px] font-extrabold tracking-[.13em] text-accent uppercase">Community draw</p><p className="mt-2 text-lg font-bold">One year of gym membership</p><p className="mt-1 text-sm leading-relaxed text-accent">Eligible members will have a full year of gym membership covered.</p></div><div className="rounded-2xl bg-cream/70 p-4"><p className="text-[10px] font-extrabold tracking-[.13em] text-accent uppercase">Consistency drops</p><p className="mt-2 text-lg font-bold">Supplements and recovery rewards</p><p className="mt-1 text-sm leading-relaxed text-accent">Steady training builds loyalty progress toward useful member rewards.</p></div></div>
                 <div className="mt-6 flex items-center justify-between text-xs font-bold"><span>Every completed session counts</span><span>Progress never reverses</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-espresso/15"><div className="h-full w-[64%] rounded-full bg-espresso" /></div>
                 <Link to="/auth" className={`${dark} mt-6 w-full justify-center`}>Join the New Year Ascent <Icon name="arrow" size={17}/></Link>
                 <p className="mt-4 text-[10px] leading-relaxed text-accent">No purchase necessary for the community draw. Open to eligible entrants. Entry periods, eligibility, prize details, and winner selection are governed by the official campaign rules.</p>
