@@ -228,6 +228,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    document.documentElement.toggleAttribute('data-reduced-motion', profile.settings.reducedMotion)
+  }, [profile.settings.reducedMotion])
+
+  useEffect(() => {
     setUnauthorizedHandler(message => {
       endSession(message)
       if (!window.location.pathname.startsWith('/auth')) {
