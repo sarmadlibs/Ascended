@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import LandingPage from '../App'
+import { primaryCoaches } from '../characters'
 import { getErrorMessage, useAppState } from './AppState'
 import CoachExperience from './CoachExperience'
 import OnboardingExperience from './OnboardingExperience'
@@ -63,7 +64,7 @@ export function AuthPage() {
     <section className="relative z-10 flex min-h-dvh flex-col px-5 py-5 sm:px-9 sm:py-7 lg:px-[clamp(2.5rem,5vw,5.5rem)] lg:py-8 [@media(min-width:64rem)_and_(max-height:68rem)]:py-5">
       <div className="flex items-center justify-between"><Link to="/" className="w-fit transition-transform duration-300 hover:-translate-y-0.5"><Logo /></Link><Link to="/" className="rounded-full border border-espresso/10 bg-cream/70 px-4 py-2.5 text-xs font-bold text-accent backdrop-blur-md transition hover:border-espresso/25 hover:text-espresso">Back home</Link></div>
       <div className="mx-auto my-auto w-full max-w-[460px] py-10 sm:py-14 lg:py-8 [@media(min-width:64rem)_and_(max-height:68rem)]:py-4">
-        <div className="mb-7 flex items-center gap-3 lg:hidden"><div className="flex -space-x-2">{['maya','marcus','leo'].map(name => <img key={name} src={`/images/coaches/${name}-${name === 'maya' ? 'band' : name === 'marcus' ? 'carry' : 'squat'}.webp`} alt="" className="size-10 rounded-full border-2 border-cream bg-card object-cover" />)}</div><p className="text-xs font-bold leading-tight text-accent">Seven specialists.<br/>One clear next move.</p></div>
+        <div className="mb-7 flex items-center gap-3 lg:hidden"><div className="flex -space-x-2">{primaryCoaches.map(coach => <img key={coach.name} src={coach.image} alt="" className="size-9 rounded-full border-2 border-cream bg-card object-cover object-top" />)}</div><p className="text-xs font-bold leading-tight text-accent">Six coaches.<br/>Two specialists.</p></div>
         <div key={mode} className="motion-safe:animate-auth-shift">
           <p className={eyebrow}>{mode === 'signin' ? 'Welcome back' : 'Start your ascent'}</p>
           <h1 className="mt-3 text-balance text-[clamp(3rem,8vw,5.1rem)] leading-[.92] font-medium tracking-[-.065em] lg:text-[clamp(2.75rem,6.8vh,5.1rem)]">{mode === 'signin' ? 'Ready when you are.' : 'Make training feel obvious.'}</h1>
@@ -93,7 +94,7 @@ export function AuthPage() {
       <p className="mx-auto max-w-[460px] text-center text-[11px] leading-relaxed text-accent/70">By continuing, you agree to the Ascended terms and privacy policy.</p>
     </section>
     <section className="relative hidden min-h-dvh overflow-hidden bg-espresso lg:block">
-      <CharacterImage src="/images/coaches/lineup.webp" alt="The Ascended coaching team" className="absolute inset-0 size-full motion-safe:animate-coach-shot" />
+      <CharacterImage src="/images/coaches/team-lineup-transparent.webp" alt="The Ascended team" className="absolute inset-0 size-full motion-safe:animate-coach-shot" />
       <div className="absolute inset-0 bg-linear-to-t from-[#21160f] via-transparent to-[#21160f]/15" />
       <div className="absolute top-8 right-8 rounded-full border border-cream/15 bg-cream/10 px-4 py-2 text-xs font-bold text-cream backdrop-blur-xl">Built for real life</div>
       <div className="absolute right-8 bottom-8 left-8 rounded-[30px] border border-cream/10 bg-[#261b12]/82 p-7 text-cream shadow-[0_26px_80px_rgba(0,0,0,.25)] backdrop-blur-2xl xl:p-9">

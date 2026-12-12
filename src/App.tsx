@@ -25,7 +25,7 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
 }
 
 const images = {
-  lineup: { src: '/images/coaches/team-lineup-transparent.webp', alt: 'The Ascended coaching team together', fit: 'contain' },
+  lineup: { src: '/images/coaches/team-lineup-transparent.webp', alt: 'The Ascended team together', fit: 'contain' },
   deadlift: { src: '/images/coaches/marcus-deadlift.webp', alt: 'Marcus demonstrating a barbell deadlift', fit: 'contain' },
   curl: { src: '/images/coaches/maya-curls.webp', alt: 'Maya demonstrating dumbbell curls', fit: 'contain' },
   squat: { src: '/images/coaches/leo-squat.webp', alt: 'Leo demonstrating a goblet squat', fit: 'contain' },
@@ -37,6 +37,7 @@ const images = {
   science: { src: '/images/coaches/iris-anatomy.webp', alt: 'Iris explaining how the body moves', fit: 'contain' },
   recovery: { src: '/images/coaches/frank-roll.webp', alt: 'Frank demonstrating recovery with a foam roller', fit: 'contain' },
   run: { src: '/images/coaches/maya-run.webp', alt: 'Maya running with confidence', fit: 'contain' },
+  june: { src: '/images/coaches/june-wave.webp', alt: 'June, Ascended mobility and posture coach', fit: 'contain' },
 } as const
 
 const objectFit = {
@@ -64,6 +65,7 @@ const demos = [
   { title: 'Goblet squat', category: 'Lower body', image: 'squat', coach: 'Leo', cue: 'Hold a dumbbell close to your chest. Sit down between your hips, then drive through your feet to stand.' },
   { title: 'Farmer carry', category: 'Full body', image: 'carry', coach: 'Marcus', cue: 'Hold a weight at each side. Stand tall and take short, controlled steps without leaning.' },
   { title: 'Seated dumbbell press', category: 'Upper body', image: 'press', coach: 'Frank', cue: 'Sit tall against the bench. Press the dumbbells overhead, then lower them with control.' },
+  { title: 'Wall slide', category: 'Mobility', image: 'june', coach: 'June', cue: 'Stand tall with your back near a wall. Slide your arms up slowly, keeping your ribs down and shoulders relaxed.' },
 ] as const
 
 const steps = [
@@ -403,8 +405,8 @@ export default function App() {
                   <span className="rounded-full bg-cream/15 px-3 py-1.5 text-sm font-medium">{tone}</span>
                 </div>
               </div>
-              <div role="group" aria-label="Primary training coaches" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {primaryCoaches.map((item, index) => <button type="button" key={item.name} aria-pressed={!customCharacter && index === coachIndex} onClick={() => { setCoachIndex(index); setCoachPose(0); setCustomCharacter(''); setTone(item.defaultTone); setTake(0) }} className={`group min-w-0 overflow-hidden rounded-xl text-sm font-semibold transition-[background-color,translate] duration-300 ease-fluid motion-safe:hover:-translate-y-0.5 ${!customCharacter && index === coachIndex ? 'bg-espresso text-cream' : 'bg-cream hover:bg-white'}`}>
+              <div role="group" aria-label="Primary training coaches" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {primaryCoaches.map((item, index) => <button type="button" key={item.name} aria-pressed={!customCharacter && index === coachIndex} onClick={() => { setCoachIndex(index); setCoachPose(0); setCustomCharacter(''); setTone(item.defaultTone); setTake(0) }} style={!customCharacter && index === coachIndex ? { boxShadow: `inset 0 -4px 0 ${item.accentColor}` } : undefined} className={`group min-w-0 overflow-hidden rounded-xl text-sm font-semibold transition-[background-color,translate] duration-300 ease-fluid motion-safe:hover:-translate-y-0.5 ${!customCharacter && index === coachIndex ? 'bg-espresso text-cream' : 'bg-cream hover:bg-white'}`}>
                   <span className="block aspect-square overflow-hidden"><CharacterArt src={item.image} alt="" className="transition-transform duration-500 group-hover:scale-105" /></span>
                   <span className="block px-1 py-2">{item.name}</span>
                 </button>)}

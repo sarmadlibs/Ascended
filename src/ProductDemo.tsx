@@ -44,6 +44,7 @@ type SavedState = {
   minutes: number
   days: number[]
   coach: number
+  coachName: string
   customCoach: string
   tone: CoachTone
   completed: string[]
@@ -63,6 +64,7 @@ const initialState: SavedState = {
   minutes: 35,
   days: [1, 3, 5],
   coach: 0,
+  coachName: 'Marcus',
   customCoach: '',
   tone: 'Supportive',
   completed: [],
@@ -86,7 +88,14 @@ const traineeColors = ['#FFC671', '#C4775A', '#6F8C7A', '#8A6B9E']
 function loadState(): SavedState {
   try {
     const saved = localStorage.getItem('ascended-product-demo')
-    return saved ? { ...initialState, ...JSON.parse(saved) } : initialState
+    if (!saved) return initialState
+    const raw = JSON.parse(saved)
+    const parsed = { ...initialState, ...raw }
+    const savedIndex = typeof raw.coachName === 'string' ? primaryCoaches.findIndex(item => item.name === raw.coachName) : -1
+    const legacyIndex = parsed.coach === 4 ? primaryCoaches.findIndex(item => item.name === 'Frank') : parsed.coach
+    const fallbackIndex = typeof legacyIndex === 'number' && Number.isFinite(legacyIndex) ? legacyIndex : 0
+    const coachIndex = savedIndex >= 0 ? savedIndex : Math.max(0, Math.min(fallbackIndex, primaryCoaches.length - 1))
+    return { ...parsed, coach: coachIndex, coachName: primaryCoaches[coachIndex].name }
   } catch {
     return initialState
   }
@@ -228,8 +237,8 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
             {step === 3 && <>
               <p className="text-sm font-semibold text-accent">Your coach</p>
               <h1 className="mt-3 text-balance text-[clamp(2.5rem,7vw,4.8rem)] leading-[1.02] font-medium tracking-[-0.05em]">Choose who keeps you moving.</h1>
-              <div className="mt-7 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {primaryCoaches.map((item, index) => <button key={item.name} type="button" aria-pressed={index === state.coach} onClick={() => update({ coach: index, customCoach: '', tone: item.defaultTone })} className={`overflow-hidden rounded-xl text-left transition-[transform,background-color] duration-300 ease-fluid motion-safe:hover:-translate-y-1 ${index === state.coach ? 'bg-amber' : 'bg-card'}`}>
+              <div className="mt-7 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {primaryCoaches.map((item, index) => <button key={item.name} type="button" aria-pressed={index === state.coach} onClick={() => update({ coach: index, coachName: item.name, customCoach: '', tone: item.defaultTone })} style={index === state.coach ? { boxShadow: `inset 0 -4px 0 ${item.accentColor}` } : undefined} className={`overflow-hidden rounded-xl text-left transition-[transform,background-color] duration-300 ease-fluid motion-safe:hover:-translate-y-1 ${index === state.coach ? 'bg-amber' : 'bg-card'}`}>
                   <img src={item.image} alt="" className="aspect-[0.85] w-full object-contain" style={{ backgroundColor: characterBackgroundFor(item.image) }} />
                   <span className="block p-2 text-sm font-semibold">{item.name}</span>
                 </button>)}

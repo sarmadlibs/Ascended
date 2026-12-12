@@ -8,6 +8,7 @@ export type Character = {
   image: string
   actionImage: string
   poses: string[]
+  accentColor: string
   defaultTone: CoachTone
   specialist?: boolean
 }
@@ -21,6 +22,7 @@ export const characters: Character[] = [
     image: '/images/coaches/marcus-crossed.webp',
     actionImage: '/images/coaches/marcus-deadlift.webp',
     poses: ['/images/coaches/marcus-crossed.webp', '/images/coaches/marcus-deadlift.webp', '/images/coaches/marcus-carry.webp', '/images/coaches/marcus-point.webp', '/images/coaches/marcus-shake.webp'],
+    accentColor: '#b95c34',
     defaultTone: 'Direct',
   },
   {
@@ -31,6 +33,7 @@ export const characters: Character[] = [
     image: '/images/coaches/maya-band.webp',
     actionImage: '/images/coaches/maya-lunge.webp',
     poses: ['/images/coaches/maya-band.webp', '/images/coaches/maya-lunge.webp', '/images/coaches/maya-curls.webp', '/images/coaches/maya-run.webp', '/images/coaches/maya-hip-thrust.webp'],
+    accentColor: '#d99b32',
     defaultTone: 'Supportive',
   },
   {
@@ -41,6 +44,7 @@ export const characters: Character[] = [
     image: '/images/coaches/owen-phone.webp',
     actionImage: '/images/coaches/owen-kettlebell.webp',
     poses: ['/images/coaches/owen-phone.webp', '/images/coaches/owen-kettlebell.webp', '/images/coaches/owen-measure.webp', '/images/coaches/owen-rest.webp', '/images/coaches/owen-seated.webp'],
+    accentColor: '#789778',
     defaultTone: 'Supportive',
   },
   {
@@ -51,6 +55,18 @@ export const characters: Character[] = [
     image: '/images/coaches/leo-dumbbells.webp',
     actionImage: '/images/coaches/leo-squat.webp',
     poses: ['/images/coaches/leo-dumbbells.webp', '/images/coaches/leo-squat.webp', '/images/coaches/leo-phone.webp', '/images/coaches/leo-pushup.webp', '/images/coaches/leo-ready.webp'],
+    accentColor: '#8faec0',
+    defaultTone: 'Supportive',
+  },
+  {
+    name: 'June',
+    role: 'Mobility and posture coach',
+    shortRole: 'Move well daily',
+    description: 'Helps you move well, sit taller, and stay pain-free as you get stronger.',
+    image: '/images/coaches/june-wave.webp',
+    actionImage: '/images/coaches/june-wave.webp',
+    poses: ['/images/coaches/june-wave.webp', '/images/coaches/june-stance.webp'],
+    accentColor: '#b6532b',
     defaultTone: 'Supportive',
   },
   {
@@ -61,6 +77,7 @@ export const characters: Character[] = [
     image: '/images/coaches/frank-thumb.webp',
     actionImage: '/images/coaches/frank-press.webp',
     poses: ['/images/coaches/frank-thumb.webp', '/images/coaches/frank-press.webp', '/images/coaches/frank-band.webp', '/images/coaches/frank-roll.webp', '/images/coaches/frank-stretch.webp'],
+    accentColor: '#7f4a46',
     defaultTone: 'Direct',
   },
   {
@@ -71,6 +88,7 @@ export const characters: Character[] = [
     image: '/images/coaches/marco-groceries.webp',
     actionImage: '/images/coaches/marco-pan.webp',
     poses: ['/images/coaches/marco-groceries.webp', '/images/coaches/marco-pan.webp', '/images/coaches/marco-plate.webp', '/images/coaches/marco-taste.webp'],
+    accentColor: '#4d857a',
     defaultTone: 'Supportive',
     specialist: true,
   },
@@ -82,6 +100,7 @@ export const characters: Character[] = [
     image: '/images/coaches/iris-point.webp',
     actionImage: '/images/coaches/iris-anatomy.webp',
     poses: ['/images/coaches/iris-point.webp', '/images/coaches/iris-anatomy.webp', '/images/coaches/iris-microscope.webp', '/images/coaches/iris-magnifier.webp', '/images/coaches/iris-supplements.webp'],
+    accentColor: '#8a6b9e',
     defaultTone: 'Technical',
     specialist: true,
   },
@@ -101,6 +120,8 @@ const characterBackgrounds: Record<string, string> = {
   'iris-microscope.webp': '#fde0cc',
   'iris-point.webp': '#fee8d6',
   'iris-supplements.webp': '#fde7d5',
+  'june-stance.webp': '#fce8d6',
+  'june-wave.webp': '#fce8d6',
   'leo-dumbbells.webp': '#feecde',
   'leo-phone.webp': '#fde6d7',
   'leo-pushup.webp': '#fde7d3',
@@ -126,6 +147,7 @@ const characterBackgrounds: Record<string, string> = {
   'owen-phone.webp': '#fee4cd',
   'owen-rest.webp': '#fdead7',
   'owen-seated.webp': '#fee8d4',
+  'team-lineup-transparent.webp': '#fce8d6',
 }
 
 export function characterBackgroundFor(src: string) {
