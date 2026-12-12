@@ -13,7 +13,7 @@ const paths: Record<IconName, ReactNode> = {
   close: <path d="m6 6 12 12M18 6 6 18"/>,
   home: <><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></>,
   logout: <><path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"/></>,
-  mark: <path d="m2 19 9-14 9 14M7 19l5-7 5 7m.5-11 2-3 2.5 4"/>,
+  mark: <polygon fill="currentColor" stroke="none" points="0.82,17.74 7.16,10.00 9.20,12.10 13.01,6.26 17.15,11.47 18.78,10.22 23.20,16.65 21.32,16.65 18.85,13.98 17.33,14.41 14.32,10.97 11.17,15.09 12.94,16.90 11.51,17.58 7.23,13.73 3.74,16.97"/>,
   play: <path fill="currentColor" stroke="none" d="M9 5.5v13l10-6.5z"/>,
   settings: <><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1A8 8 0 0 0 15 6l-.3-2.6h-4L10.4 6A8 8 0 0 0 8 7.1l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1A8 8 0 0 0 10.4 18l.3 2.6h4L15 18a8 8 0 0 0 1.5-1.1l2.4 1 2-3.4-2-1.5a7 7 0 0 0 .1-1Z"/></>,
   spark: <path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/>,
@@ -26,7 +26,7 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 }
 
 export function Logo({ light = false }: { light?: boolean }) {
-  return <span className={`inline-flex items-center gap-2 font-wordmark text-xl font-extrabold tracking-[-.06em] ${light ? 'text-cream' : 'text-espresso'}`}><Icon name="mark" size={27} /> ascended.</span>
+  return <span className={`inline-flex items-center gap-2 font-wordmark text-xl font-extrabold tracking-[-.06em] ${light ? 'text-cream' : 'text-espresso'}`}><Icon name="mark" size={27} /> ascended</span>
 }
 
 export function CharacterImage({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {

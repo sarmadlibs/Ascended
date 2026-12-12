@@ -13,7 +13,7 @@ const glyphs: Record<string, ReactNode> = {
   check: <path d="m5 12 4 4L19 6"/>,
   close: <path d="m6 6 12 12M18 6 6 18"/>,
   spark: <path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/>,
-  mark: <path d="m2 19 9-14 9 14M7 19l5-7 5 7m.5-11 2-3 2.5 4"/>,
+  mark: <polygon fill="currentColor" stroke="none" points="0.82,17.74 7.16,10.00 9.20,12.10 13.01,6.26 17.15,11.47 18.78,10.22 23.20,16.65 21.32,16.65 18.85,13.98 17.33,14.41 14.32,10.97 11.17,15.09 12.94,16.90 11.51,17.58 7.23,13.73 3.74,16.97"/>,
   instagram: <><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></>,
   external: <path d="M6 18 18 6M8 6h10v10"/>,
   plus: <path d="M12 5v14M5 12h14"/>,
@@ -25,7 +25,7 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
 }
 
 const images = {
-  lineup: { src: '/images/coaches/lineup.webp', alt: 'The seven Ascended coaches together', fit: 'cover' },
+  lineup: { src: '/images/coaches/team-lineup-transparent.webp', alt: 'The Ascended coaching team together', fit: 'contain' },
   deadlift: { src: '/images/coaches/marcus-deadlift.webp', alt: 'Marcus demonstrating a barbell deadlift', fit: 'contain' },
   curl: { src: '/images/coaches/maya-curls.webp', alt: 'Maya demonstrating dumbbell curls', fit: 'contain' },
   squat: { src: '/images/coaches/leo-squat.webp', alt: 'Leo demonstrating a goblet squat', fit: 'contain' },
@@ -39,13 +39,18 @@ const images = {
   run: { src: '/images/coaches/maya-run.webp', alt: 'Maya running with confidence', fit: 'contain' },
 } as const
 
+const objectFit = {
+  cover: 'object-cover',
+  contain: 'object-contain',
+} as const
+
 function Photo({ name, className = '', eager = false }: { name: keyof typeof images; className?: string; eager?: boolean }) {
   const [failed, setFailed] = useState(false)
   const image = images[name]
   return <div className={`relative overflow-hidden text-espresso ${className}`} style={{ backgroundColor: characterBackgroundFor(image.src) }}>
     {failed
       ? <span role="img" aria-label={image.alt} className="absolute inset-0 grid place-items-center overflow-hidden text-center text-sm">Character unavailable</span>
-      : <img src={image.src} alt={image.alt} loading={eager ? 'eager' : 'lazy'} onError={() => setFailed(true)} className={`absolute inset-0 size-full ${image.fit === 'cover' ? 'object-cover' : 'object-contain'}`} style={{ backgroundColor: characterBackgroundFor(image.src) }} />}
+      : <img src={image.src} alt={image.alt} loading={eager ? 'eager' : 'lazy'} onError={() => setFailed(true)} className={`absolute inset-0 size-full ${objectFit[image.fit]}`} style={{ backgroundColor: characterBackgroundFor(image.src) }} />}
   </div>
 }
 
@@ -155,7 +160,7 @@ const darkGlass = 'bg-[#261a11]/85 text-white backdrop-blur-xl'
 const instagramUrl = 'https://www.instagram.com/muscleandhealth/'
 
 function Wordmark() {
-  return <a href="#top" aria-label="Ascended home" className="inline-flex min-h-11 items-center gap-2 font-wordmark text-[25px] font-extrabold leading-none tracking-[-0.085em]"><Icon name="mark" size={30} />ascended<span className="-ml-2">.</span></a>
+  return <a href="#top" aria-label="Ascended home" className="inline-flex min-h-11 items-center gap-2 font-wordmark text-[27px] font-extrabold leading-none tracking-[-0.085em]"><Icon name="mark" size={33} />ascended</a>
 }
 
 function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
@@ -320,7 +325,7 @@ export default function App() {
 
     <main>
       <section aria-labelledby="hero-title" className={`${wrap} pt-4 pb-8 sm:pt-7 sm:pb-10`}>
-        <div className="grid items-center gap-8 sm:gap-12 lg:grid-cols-[1.02fr_1fr]">
+        <div className="grid grid-cols-1 items-center gap-8 sm:gap-12 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
         <div className="motion-safe:animate-stage-in">
           <p className={`${eyebrow} w-fit rounded-full bg-card px-3 py-1.5 text-accent`}>Your AI health and performance coach</p>
           <h1 id="hero-title" className="mt-5 text-balance text-[clamp(2.4rem,9vw,4.9rem)] font-medium leading-[1.06] tracking-[-0.046em] lg:text-[clamp(3.15rem,5.05vw,5.2rem)]">We don't assume you speak gym.</h1>
@@ -335,17 +340,26 @@ export default function App() {
           <button type="button" onClick={() => setProductDemo(true)} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-accent/40 underline-offset-4 sm:hidden">Open Ascended <Icon name="arrow" size={16} /></button>
         </div>
 
-        <article id="sample-workout" aria-label="Example workout session" className="min-w-0 overflow-hidden rounded-2xl bg-card motion-safe:animate-stage-in motion-safe:[animation-delay:120ms]">
+        <article id="sample-workout" aria-label="Example workout session" className="min-w-0 motion-safe:animate-stage-in motion-safe:[animation-delay:120ms]">
           <div className="relative">
-            <Photo name="lineup" eager className="aspect-[1.22] min-h-44 sm:aspect-[1.55]" />
-            <span className={`${lightGlass} absolute top-3 left-3 rounded-full px-3 py-2 text-xs font-bold tracking-[0.1em] uppercase sm:top-5 sm:left-5`}>Meet your team</span>
-            <div className={`${darkGlass} absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 sm:inset-x-4 sm:bottom-4 sm:p-4`}>
+            <div className="mb-3 flex pl-2 sm:pl-4">
+              <span className="relative inline-flex rounded-full bg-[#F0EDE4] px-[18px] py-2.5 font-sans text-[13px] leading-none font-bold tracking-[1.8px] uppercase text-espresso">
+                Meet your team
+                <svg aria-hidden="true" viewBox="0 0 30 32" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="absolute top-[-18px] left-[calc(100%-2px)] h-[32px] w-[30px] overflow-visible text-[#E79C40]">
+                  <path d="M0 13L6.5 2.5" />
+                  <path d="M8 19.5L19.5 11.5" />
+                  <path d="M9.5 29.5L23 27" />
+                </svg>
+              </span>
+            </div>
+            <img src={images.lineup.src} alt={images.lineup.alt} loading="eager" className="block w-full object-contain" />
+          </div>
+          <div className="grid gap-2 px-2 sm:px-4">
+            <div className={`${darkGlass} flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 shadow-[0_14px_36px_rgba(69,52,33,.14)] sm:p-4`}>
               <h2 className="text-[clamp(1.25rem,2.5vw,2rem)] leading-tight font-semibold tracking-[-0.035em]">Full body strength</h2>
               <span className="flex items-center gap-1.5 text-sm font-medium"><Icon name="clock" size={15} /> 35 min</span>
             </div>
-          </div>
-          <div className="grid gap-2 p-3 sm:p-4">
-            {demos.slice(0, 3).map((demo, index) => <button type="button" key={demo.title} onClick={() => showDemo(index)} className="flex min-h-[52px] items-center gap-2 rounded-xl bg-white p-2 text-left transition-colors hover:bg-card sm:gap-3">
+            {demos.slice(0, 3).map((demo, index) => <button type="button" key={demo.title} onClick={() => showDemo(index)} className="flex min-h-[52px] items-center gap-2 rounded-xl bg-white p-2 text-left shadow-[0_8px_24px_rgba(69,52,33,.07)] transition-colors hover:bg-card sm:gap-3">
               <Photo name={demo.image} className="size-9 shrink-0 rounded-lg max-sm:[&_span]:text-cream sm:h-10 sm:w-12" />
               <span className="min-w-0 flex-1 text-sm font-semibold sm:text-base">{demo.title}</span>
               <span className="shrink-0 text-sm font-bold text-accent">3 × {[8, 10, 12][index]}</span>
