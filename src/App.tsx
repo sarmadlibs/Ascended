@@ -159,6 +159,7 @@ const eyebrow = 'flex items-center gap-2 text-sm font-semibold tracking-[-0.015e
 const heading = 'text-balance text-[clamp(2.65rem,5.6vw,5.2rem)] font-medium leading-[1.06] tracking-[-0.04em]'
 const lightGlass = 'bg-cream/90 backdrop-blur-xl'
 const darkGlass = 'bg-[#261a11]/85 text-white backdrop-blur-xl'
+const coachGlass = 'border border-cream/15 bg-[#261a11]/72 text-white shadow-[0_18px_46px_rgba(0,0,0,.18)] backdrop-blur-xl'
 const instagramUrl = 'https://www.instagram.com/muscleandhealth/'
 
 function Wordmark() {
@@ -240,7 +241,6 @@ export default function App() {
   const [workout, setWorkout] = useState(false)
   const [done, setDone] = useState<number[]>([])
   const [coachIndex, setCoachIndex] = useState(0)
-  const [coachPose, setCoachPose] = useState(0)
   const [tone, setTone] = useState<Tone>('Supportive')
   const [promptIndex, setPromptIndex] = useState(0)
   const [take, setTake] = useState(0)
@@ -395,18 +395,17 @@ export default function App() {
               <div className="relative isolate min-h-[330px] overflow-hidden rounded-2xl bg-[#302418] text-cream sm:min-h-[390px]">
                 {customCharacter
                   ? <div key="custom" aria-hidden="true" className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_65%_30%,#956445,#302418_70%)] motion-safe:animate-stage-in"><Icon name="spark" size={112} /></div>
-                  : <CharacterArt key={coach.poses[coachPose]} src={coach.poses[coachPose]} alt={`${coach.name}, ${coach.role}, pose ${coachPose + 1} of ${coach.poses.length}`} className="absolute inset-0 -z-10 motion-safe:animate-coach-shot" />}
-                {!customCharacter && <button type="button" onClick={() => setCoachPose(index => (index + 1) % coach.poses.length)} className="absolute top-3 right-3 z-10 inline-flex min-h-10 items-center gap-2 rounded-full bg-cream/90 px-3 text-xs font-bold text-espresso backdrop-blur-xl hover:bg-amber sm:top-5 sm:right-5">Next pose <span aria-hidden="true">{coachPose + 1}/{coach.poses.length}</span></button>}
-                <div className={`${darkGlass} absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-3 rounded-xl p-4 sm:inset-x-5 sm:bottom-5 sm:p-5`}>
+                  : <CharacterArt key={coach.image} src={coach.image} alt={`${coach.name}, ${coach.role}`} className="absolute inset-0 -z-10 motion-safe:animate-coach-shot" />}
+                <div className={`${coachGlass} absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl p-3 sm:inset-x-5 sm:bottom-5 sm:p-3.5`}>
                   <div key={coachName} className="min-w-0 motion-safe:animate-arrive">
-                    <p className="text-sm font-semibold text-amber">{customCharacter ? 'Custom coach concept' : `${coach.role} · ${coach.shortRole}`}</p>
-                    <p className="mt-1 text-3xl leading-tight font-medium wrap-anywhere sm:text-4xl">{coachName}</p>
+                    <p className="text-xs font-semibold text-amber">{customCharacter ? 'Custom coach concept' : `${coach.role} · ${coach.shortRole}`}</p>
+                    <p className="mt-0.5 text-2xl leading-tight font-medium wrap-anywhere sm:text-3xl">{coachName}</p>
                   </div>
-                  <span className="rounded-full bg-cream/15 px-3 py-1.5 text-sm font-medium">{tone}</span>
+                  <span className="rounded-full bg-cream/15 px-2.5 py-1 text-xs font-medium">{tone}</span>
                 </div>
               </div>
               <div role="group" aria-label="Primary training coaches" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-                {primaryCoaches.map((item, index) => <button type="button" key={item.name} aria-pressed={!customCharacter && index === coachIndex} onClick={() => { setCoachIndex(index); setCoachPose(0); setCustomCharacter(''); setTone(item.defaultTone); setTake(0) }} style={!customCharacter && index === coachIndex ? { boxShadow: `inset 0 -4px 0 ${item.accentColor}` } : undefined} className={`group min-w-0 overflow-hidden rounded-xl text-sm font-semibold transition-[background-color,translate] duration-300 ease-fluid motion-safe:hover:-translate-y-0.5 ${!customCharacter && index === coachIndex ? 'bg-espresso text-cream' : 'bg-cream hover:bg-white'}`}>
+                {primaryCoaches.map((item, index) => <button type="button" key={item.name} aria-pressed={!customCharacter && index === coachIndex} onClick={() => { setCoachIndex(index); setCustomCharacter(''); setTone(item.defaultTone); setTake(0) }} style={!customCharacter && index === coachIndex ? { boxShadow: `inset 0 -4px 0 ${item.accentColor}` } : undefined} className={`group min-w-0 overflow-hidden rounded-xl text-sm font-semibold transition-[background-color,translate] duration-300 ease-fluid motion-safe:hover:-translate-y-0.5 ${!customCharacter && index === coachIndex ? 'bg-espresso text-cream' : 'bg-cream hover:bg-white'}`}>
                   <span className="block aspect-square overflow-hidden"><CharacterArt src={item.image} alt="" className="transition-transform duration-500 group-hover:scale-105" /></span>
                   <span className="block px-1 py-2">{item.name}</span>
                 </button>)}
