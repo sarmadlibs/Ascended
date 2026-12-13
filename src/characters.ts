@@ -111,7 +111,7 @@ const characterBackgrounds: Record<string, string> = {
   'iris-microscope.webp': '#fde0cc',
   'iris-point.webp': '#fee8d6',
   'iris-supplements.webp': '#fde7d5',
-  'june-wall-slide.webp': '#feecdf',
+  'june-wall-slide.webp': '#fee8d8',
   'june-wave.webp': '#fce8d6',
   'leo-dumbbells.webp': '#feecde',
   'leo-phone.webp': '#fde6d7',
