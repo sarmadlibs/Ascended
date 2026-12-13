@@ -37,7 +37,7 @@ const images = {
   science: { src: '/images/coaches/iris-anatomy.webp', alt: 'Iris explaining how the body moves', fit: 'contain' },
   recovery: { src: '/images/coaches/frank-roll.webp', alt: 'Frank demonstrating recovery with a foam roller', fit: 'contain' },
   run: { src: '/images/coaches/maya-run.webp', alt: 'Maya running with confidence', fit: 'contain' },
-  june: { src: '/images/coaches/june-wave.webp', alt: 'June, Ascended mobility and posture coach', fit: 'contain' },
+  june: { src: '/images/coaches/june-wall-slide.webp', alt: 'June demonstrating wall slides from two arm positions', fit: 'contain' },
 } as const
 
 const objectFit = {
@@ -548,9 +548,9 @@ export default function App() {
             {demos.map((demo, index) => <button type="button" key={demo.title} onClick={() => showDemo(index)} className="group relative min-w-0 basis-[77%] shrink-0 snap-start overflow-hidden rounded-2xl bg-accent text-left focus-visible:-outline-offset-4 sm:basis-[37%] lg:basis-[23%]">
               <Photo name={demo.image} className="aspect-[0.9] min-h-52 transition-transform duration-500 group-hover:scale-105" />
               <div className={`${darkGlass} absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xl p-3 sm:inset-x-3 sm:bottom-3`}>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold tracking-[0.09em] text-amber uppercase">{demo.coach} · {demo.category}</p>
-                  <h3 className="mt-1 text-[clamp(1.05rem,2vw,1.45rem)] leading-snug font-semibold tracking-[-0.025em]">{demo.title}</h3>
+                  <h3 className="mt-1 text-[clamp(1rem,1.6vw,1.25rem)] leading-tight font-semibold tracking-[-0.025em]">{demo.title}</h3>
                 </div>
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber text-espresso transition-colors group-hover:bg-cream sm:size-9"><Icon name="play" size={17} /></span>
               </div>
