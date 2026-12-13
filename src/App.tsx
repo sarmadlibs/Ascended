@@ -347,7 +347,7 @@ export default function App() {
             <div className="mb-3 flex pl-2 sm:pl-4">
               <span className="relative inline-flex rounded-full bg-[#F0EDE4] px-[18px] py-2.5 font-sans text-[13px] leading-none font-bold tracking-[1.8px] uppercase text-espresso">
                 Meet your team
-                <svg aria-hidden="true" viewBox="0 0 30 32" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="absolute top-[-18px] left-[calc(100%-2px)] h-[32px] w-[30px] overflow-visible text-[#E79C40]">
+                <svg aria-hidden="true" viewBox="0 0 30 32" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="absolute top-[-16px] left-[calc(100%)] h-[32px] w-[30px] overflow-visible text-[#E79C40]">
                   <path d="M0 13L6.5 2.5" />
                   <path d="M8 19.5L19.5 11.5" />
                   <path d="M9.5 29.5L23 27" />
