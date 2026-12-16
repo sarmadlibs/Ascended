@@ -12,7 +12,7 @@ const paths: Record<IconName, ReactNode> = {
   clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   gift: <><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13"/><path d="M12 7c-4 0-5-1.5-5-3 0-1 1-2 2.2-2C11 2 12 4.5 12 7Zm0 0c4 0 5-1.5 5-3 0-1-1-2-2.2-2C13 2 12 4.5 12 7Z"/></>,
   home: <><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></>,
-  mark: <path d="m2 19 9-14 9 14M7 19l5-7 5 7m.5-11 2-3 2.5 4"/>,
+  mark: <polygon fill="currentColor" stroke="none" points="0.82,17.74 7.16,10.00 9.20,12.10 13.01,6.26 17.15,11.47 18.78,10.22 23.20,16.65 21.32,16.65 18.85,13.98 17.33,14.41 14.32,10.97 11.17,15.09 12.94,16.90 11.51,17.58 7.23,13.73 3.74,16.97"/>,
   spark: <path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/>,
   trend: <path d="M4 17 9 12l4 3 7-8m-5 0h5v5"/>,
   user: <><circle cx="12" cy="8" r="4"/><path d="M4 21c.7-5 3.3-7 8-7s7.3 2 8 7"/></>,
@@ -44,6 +44,7 @@ type SavedState = {
   minutes: number
   days: number[]
   coach: number
+  coachName: string
   customCoach: string
   tone: CoachTone
   completed: string[]
@@ -63,6 +64,7 @@ const initialState: SavedState = {
   minutes: 35,
   days: [1, 3, 5],
   coach: 0,
+  coachName: 'Marcus',
   customCoach: '',
   tone: 'Supportive',
   completed: [],
@@ -86,7 +88,14 @@ const traineeColors = ['#FFC671', '#C4775A', '#6F8C7A', '#8A6B9E']
 function loadState(): SavedState {
   try {
     const saved = localStorage.getItem('ascended-product-demo')
-    return saved ? { ...initialState, ...JSON.parse(saved) } : initialState
+    if (!saved) return initialState
+    const raw = JSON.parse(saved)
+    const parsed = { ...initialState, ...raw }
+    const savedIndex = typeof raw.coachName === 'string' ? primaryCoaches.findIndex(item => item.name === raw.coachName) : -1
+    const legacyIndex = parsed.coach === 4 ? primaryCoaches.findIndex(item => item.name === 'Frank') : parsed.coach
+    const fallbackIndex = typeof legacyIndex === 'number' && Number.isFinite(legacyIndex) ? legacyIndex : 0
+    const coachIndex = savedIndex >= 0 ? savedIndex : Math.max(0, Math.min(fallbackIndex, primaryCoaches.length - 1))
+    return { ...parsed, coach: coachIndex, coachName: primaryCoaches[coachIndex].name }
   } catch {
     return initialState
   }
@@ -194,7 +203,7 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
     return <div className="fixed inset-0 z-[100] overflow-y-auto bg-cream text-ink">
       <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-5 py-5 sm:px-8">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-2 font-wordmark text-xl font-extrabold tracking-[-0.06em]"><Icon name="mark" size={27} /> ascended.</span>
+          <span className="inline-flex items-center gap-2 font-wordmark text-xl font-extrabold tracking-[-0.06em]"><Icon name="mark" size={27} /> ascended</span>
           <button type="button" onClick={onExit} className="grid size-11 place-items-center rounded-full bg-card" aria-label="Close Ascended"><Icon name="close" /></button>
         </div>
         <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-card"><div className="h-full rounded-full bg-amber transition-[width] duration-500 ease-fluid" style={{ width: `${(step + 1) / 5 * 100}%` }} /></div>
@@ -228,8 +237,8 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
             {step === 3 && <>
               <p className="text-sm font-semibold text-accent">Your coach</p>
               <h1 className="mt-3 text-balance text-[clamp(2.5rem,7vw,4.8rem)] leading-[1.02] font-medium tracking-[-0.05em]">Choose who keeps you moving.</h1>
-              <div className="mt-7 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {primaryCoaches.map((item, index) => <button key={item.name} type="button" aria-pressed={index === state.coach} onClick={() => update({ coach: index, customCoach: '', tone: item.defaultTone })} className={`overflow-hidden rounded-xl text-left transition-[transform,background-color] duration-300 ease-fluid motion-safe:hover:-translate-y-1 ${index === state.coach ? 'bg-amber' : 'bg-card'}`}>
+              <div className="mt-7 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {primaryCoaches.map((item, index) => <button key={item.name} type="button" aria-pressed={index === state.coach} onClick={() => update({ coach: index, coachName: item.name, customCoach: '', tone: item.defaultTone })} style={index === state.coach ? { boxShadow: `inset 0 -4px 0 ${item.accentColor}` } : undefined} className={`overflow-hidden rounded-xl text-left transition-[transform,background-color] duration-300 ease-fluid motion-safe:hover:-translate-y-1 ${index === state.coach ? 'bg-amber' : 'bg-card'}`}>
                   <img src={item.image} alt="" className="aspect-[0.85] w-full object-contain" style={{ backgroundColor: characterBackgroundFor(item.image) }} />
                   <span className="block p-2 text-sm font-semibold">{item.name}</span>
                 </button>)}
@@ -272,7 +281,7 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
     </div>}
     <header className="sticky top-0 z-30 bg-[#eee7da]/90 backdrop-blur-xl">
       <div className="mx-auto flex h-17 max-w-7xl items-center justify-between px-4 sm:px-8">
-        <span className="inline-flex items-center gap-2 font-wordmark text-xl font-extrabold tracking-[-0.06em]"><Icon name="mark" size={27} /> ascended.</span>
+        <span className="inline-flex items-center gap-2 font-wordmark text-xl font-extrabold tracking-[-0.06em]"><Icon name="mark" size={27} /> ascended</span>
         <div className="flex items-center gap-2">
           <span className="hidden rounded-full bg-card px-3 py-2 text-sm font-semibold sm:block">{state.points} pts</span>
           <button type="button" onClick={() => setSettingsOpen(true)} className="grid size-11 place-items-center rounded-full bg-cream" aria-label="Open preferences"><Icon name="user" /></button>
