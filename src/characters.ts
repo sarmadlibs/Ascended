@@ -107,7 +107,7 @@ const characterBackgrounds: Record<string, string> = {
   'frank-thumb.webp': '#fee8d4',
   'iris-anatomy.webp': '#ffeadb',
   'iris-point.webp': '#fee8d6',
-  'june-wall-slide.webp': '#fee8d8',
+  'june-wall-slide.webp': '#fbe4d0',
   'june-wave.webp': '#fce8d6',
   'leo-dumbbells.webp': '#feecde',
   'leo-phone.webp': '#fde6d7',
