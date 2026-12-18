@@ -24,7 +24,12 @@ function LoadingSession() {
 function LandingRoute() {
   const { authStatus, profile } = useAppState()
   if (authStatus === 'loading') return <LoadingSession />
-  if (authStatus === 'authenticated') return <Navigate to={profile.onboardingComplete ? '/app/today' : '/onboarding'} replace />
+  if (authStatus === 'authenticated') {
+    // Stripe Checkout and the Billing Portal return to /#account; a cancelled checkout returns to /#pricing.
+    if (window.location.hash === '#account') return <Navigate to="/app/account?billing=return" replace />
+    if (window.location.hash === '#pricing') return <Navigate to="/app/account" replace />
+    return <Navigate to={profile.onboardingComplete ? '/app/today' : '/onboarding'} replace />
+  }
   return <LandingPage />
 }
 

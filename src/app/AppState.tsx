@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
-import { ApiError, backend, beginGoogleSignIn, clearStoredToken, consumeGoogleFragment, getStoredToken, setUnauthorizedHandler, storeToken, type Account, type BackendConfig, type Plan } from './backend'
+import { ApiError, backend, beginGoogleSignIn, clearStoredToken, consumeGoogleFragment, getStoredToken, setUnauthorizedHandler, storeToken, type Account, type BackendConfig, type Plan, type Entitlement } from './backend'
 import type { LogsPayload, ProfilePayload, ProgramPayload } from './models'
 
 export const initialProfile: ProfilePayload = {
@@ -319,7 +319,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     authError,
     saveStatus,
     saveError,
-    hasPaidAccess: Boolean(account?.ent && (account.ent.status === 'active' || (account.ent.status === 'past_due' && new Date(account.ent.periodEnd).getTime() > Date.now()) || (account.ent.status === 'canceled' && new Date(account.ent.periodEnd).getTime() > Date.now()))),
+    hasPaidAccess: hasPaidAccess(account?.ent),
     updateProfile: patch => setProfile(previous => ({ ...previous, ...patch })),
     setProfile,
     setProgram,
@@ -418,6 +418,13 @@ export function useAppState() {
   const value = useContext(AppStateContext)
   if (!value) throw new Error('useAppState must be used inside AppStateProvider')
   return value
+}
+
+export function hasPaidAccess(ent: Entitlement | null | undefined) {
+  if (!ent) return false
+  if (ent.status === 'active' || ent.status === 'trialing') return true
+  const periodEnd = ent.periodEnd ? Date.parse(ent.periodEnd) : Number.NaN
+  return (ent.status === 'past_due' || ent.status === 'canceled') && periodEnd > Date.now()
 }
 
 export function getErrorMessage(error: unknown) {

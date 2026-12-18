@@ -5,12 +5,13 @@ export const AI_COACH_BASE_URL = 'https://ascended-ai.afzalsarmad77.workers.dev'
 export const TOKEN_STORAGE_KEY = 'ascended_token'
 
 export type Plan = 'yearly' | 'monthly'
+// Written by the Stripe webhook; status is the Stripe subscription status (active, trialing, past_due, canceled, incomplete, unpaid, …).
 export type Entitlement = {
-  plan: Plan
-  status: 'active' | 'past_due' | 'canceled'
-  periodEnd: string
-  stripeCustomerId: string
-  stripeSubscriptionId: string
+  plan: Plan | null
+  status: string
+  periodEnd: string | null
+  stripeCustomerId: string | null
+  stripeSubscriptionId: string | null
 }
 export type Account = { email: string; userId: string; ent: Entitlement | null }
 export type BackendConfig = { google: boolean; billing: boolean }
