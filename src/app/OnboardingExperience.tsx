@@ -41,7 +41,7 @@ export default function OnboardingExperience() {
   }
   const progress = step / (steps.length - 1) * 100
 
-  return <main className="min-h-dvh overflow-hidden bg-cream text-ink">
+  return <main className="min-h-dvh overflow-hidden bg-cream pb-[var(--safe-bottom)] text-ink">
     <div className="flex min-h-dvh">
       <aside className="relative hidden w-[280px] shrink-0 flex-col overflow-hidden bg-espresso p-7 text-cream lg:flex">
         <Logo light />
@@ -50,7 +50,7 @@ export default function OnboardingExperience() {
         <div className="pointer-events-none absolute -right-24 -bottom-24 size-64 rounded-full bg-amber/10 blur-3xl" />
       </aside>
       <div className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-1 flex-col">
-        <header className="flex h-20 items-center justify-between px-5 sm:px-8 lg:justify-end"><div className="lg:hidden"><Logo /></div><button type="button" onClick={exitSetup} className="min-h-11 rounded-full bg-card px-4 text-xs font-bold">Exit setup</button></header>
+        <header className="flex h-[calc(5rem+var(--safe-top))] items-center justify-between px-5 pt-[var(--safe-top)] sm:px-8 lg:justify-end"><div className="lg:hidden"><Logo /></div><button type="button" onClick={exitSetup} className="min-h-11 rounded-full bg-card px-4 text-xs font-bold">Exit setup</button></header>
         <div className="mx-5 h-1 overflow-hidden rounded-full bg-card sm:mx-8 lg:hidden"><div className="h-full rounded-full bg-amber transition-[width] duration-700 ease-fluid" style={{ width: `${progress}%` }} /></div>
         <section key={step} className="grid flex-1 items-center gap-8 px-5 py-8 motion-safe:animate-stage-in sm:px-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(330px,.92fr)] lg:px-12 xl:gap-14 xl:px-16">
           <div className="mx-auto w-full max-w-2xl">
