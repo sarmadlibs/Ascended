@@ -12,6 +12,7 @@ const glyphs: Record<string, ReactNode> = {
   play: <path fill="currentColor" stroke="none" d="M9 5.5v13l10-6.5z"/>,
   check: <path d="m5 12 4 4L19 6"/>,
   close: <path d="m6 6 12 12M18 6 6 18"/>,
+  menu: <path d="M4 7h16M4 12h16M4 17h16"/>,
   spark: <path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/>,
   mark: <polygon fill="currentColor" stroke="none" points="0.82,17.74 7.16,10.00 9.20,12.10 13.01,6.26 17.15,11.47 18.78,10.22 23.20,16.65 21.32,16.65 18.85,13.98 17.33,14.41 14.32,10.97 11.17,15.09 12.94,16.90 11.51,17.58 7.23,13.73 3.74,16.97"/>,
   instagram: <><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></>,
@@ -20,8 +21,8 @@ const glyphs: Record<string, ReactNode> = {
   replay: <><path d="M4 11a8 8 0 1 1 1.4 6M4 5v6h6"/></>,
 }
 
-function Icon({ name, size = 20 }: { name: string; size?: number }) {
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{glyphs[name]}</svg>
+function Icon({ name, size = 20, className = '' }: { name: string; size?: number; className?: string }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>{glyphs[name]}</svg>
 }
 
 const images = {
@@ -37,7 +38,7 @@ const images = {
   science: { src: '/images/coaches/iris-anatomy.webp', alt: 'Iris explaining how the body moves', fit: 'contain' },
   recovery: { src: '/images/coaches/frank-roll.webp', alt: 'Frank demonstrating recovery with a foam roller', fit: 'contain' },
   run: { src: '/images/coaches/maya-run.webp', alt: 'Maya running with confidence', fit: 'contain' },
-  june: { src: '/images/coaches/june-wave.webp', alt: 'June, Ascended mobility and posture coach', fit: 'contain' },
+  june: { src: '/images/coaches/june-wall-slide.webp', alt: 'June demonstrating wall slides from two arm positions', fit: 'contain' },
 } as const
 
 const objectFit = {
@@ -79,6 +80,14 @@ const shortcuts = [
   { label: 'Exercise guides', href: '#demos', image: 'squat' },
   { label: 'Pick your coach', href: '#coach-studio', image: 'lineup' },
   { label: 'Build your trainee', href: '#trainee', image: 'progress' },
+] as const
+
+const navLinks = [
+  { label: 'How it works', href: '#how-it-works' },
+  { label: 'Coaching', href: '#coach-studio' },
+  { label: 'Guides', href: '#demos' },
+  { label: 'Pricing', href: '#pricing' },
+  { label: 'FAQ', href: '#faq' },
 ] as const
 
 const tones = ['Supportive', 'Technical', 'Direct'] as const
@@ -152,6 +161,7 @@ type Plan = typeof plans[number]['name']
 type Overlay = { type: 'start'; plan?: Plan } | { type: 'demo'; index: number }
 
 const wrap = 'mx-auto w-full max-w-[1280px] px-6 sm:px-10 lg:px-12'
+const headerWrap = 'mx-auto w-full max-w-[1280px] px-4 sm:px-10 lg:px-12'
 const pill = 'group inline-flex min-h-[52px] items-center justify-center gap-4 rounded-full px-6 py-3 text-center text-sm font-semibold transition-[background-color,scale] duration-300 ease-fluid motion-safe:active:scale-[0.97]'
 const dark = `${pill} bg-espresso text-white hover:bg-accent`
 const amber = `${pill} bg-amber text-espresso hover:bg-[#ffda9e]`
@@ -163,7 +173,7 @@ const coachGlass = 'border border-cream/15 bg-[#261a11]/72 text-white shadow-[0_
 const instagramUrl = 'https://www.instagram.com/muscleandhealth/'
 
 function Wordmark() {
-  return <a href="#top" aria-label="Ascended home" className="inline-flex min-h-11 items-center gap-2 font-wordmark text-[27px] font-extrabold leading-none tracking-[-0.085em]"><Icon name="mark" size={33} />ascended</a>
+  return <a href="#top" aria-label="Ascended home" className="inline-flex min-h-11 items-center gap-2 font-wordmark text-[23px] font-extrabold leading-none tracking-[-0.085em] min-[420px]:text-[27px]"><Icon name="mark" size={33} className="size-[27px] min-[420px]:size-[33px]" />ascended</a>
 }
 
 function ExperienceCarousel({ onOpenDemo }: { onOpenDemo: () => void }) {
@@ -251,6 +261,9 @@ export default function App() {
   const [traineePreviewStage, setTraineePreviewStage] = useState(0)
   const [traineePreviewStyle, setTraineePreviewStyle] = useState<'masculine' | 'feminine'>('masculine')
   const [railPosition, setRailPosition] = useState({ start: true, end: false, progress: 0 })
+  const [scrolled, setScrolled] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState('')
   const preview = workoutOptions[previewIndex]
   const moves = exercisesFor(equipment, minutes)
   const reps = goal === 'Build strength' ? [8, 10, 12] : goal === 'Learn the basics' ? [5, 6, 8] : [6, 8, 10]
@@ -280,6 +293,39 @@ export default function App() {
     document.querySelectorAll('[data-reveal]').forEach(node => observer.observe(node))
     return () => observer.disconnect()
   }, [])
+
+  useEffect(() => {
+    const updateNavigation = () => {
+      setScrolled(window.scrollY > 12)
+      const marker = window.scrollY + window.innerHeight * 0.32
+      let current = ''
+      let currentTop = -1
+      for (const { href } of navLinks) {
+        const section = document.querySelector<HTMLElement>(href)
+        if (section && section.offsetTop <= marker && section.offsetTop >= currentTop) {
+          current = `#${section.id}`
+          currentTop = section.offsetTop
+        }
+      }
+      setActiveSection(current)
+    }
+    updateNavigation()
+    window.addEventListener('scroll', updateNavigation, { passive: true })
+    window.addEventListener('resize', updateNavigation)
+    return () => {
+      window.removeEventListener('scroll', updateNavigation)
+      window.removeEventListener('resize', updateNavigation)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [menuOpen])
 
   function syncRail() {
     const node = rail.current
@@ -312,17 +358,28 @@ export default function App() {
   if (productDemo) return <ProductDemo startAtTrainee={traineeCreator} onExit={() => { setProductDemo(false); setTraineeCreator(false) }} />
 
   return <>
-    <header id="top" className="bg-cream">
+    <div id="top">
       <a href="#new-year-ascent" className="flex min-h-11 w-full flex-wrap items-center justify-center gap-x-2 bg-amber px-4 py-2 text-sm font-semibold text-espresso hover:bg-[#ffda9e]">
         The New Year Ascent is open <span className="inline-flex items-center gap-1.5">Free week + member rewards <Icon name="arrow" size={15} /></span>
       </a>
-      <div className={`${wrap} flex h-16 items-center justify-between gap-2 sm:h-18`}>
+    </div>
+    <header className={`sticky top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-300 ${scrolled || menuOpen ? 'border-espresso/10 bg-cream/90 shadow-[0_12px_36px_rgba(69,52,33,.09)] backdrop-blur-xl' : 'border-transparent bg-cream'}`}>
+      <div className={`${headerWrap} flex items-center justify-between gap-2 transition-[height] duration-300 ${scrolled ? 'h-14 sm:h-16' : 'h-16 sm:h-18'}`}>
         <Wordmark />
+        <nav aria-label="Primary" className="hidden items-center rounded-full border border-espresso/8 bg-card/80 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,.55)] lg:flex">
+          {navLinks.map(item => <a key={item.href} href={item.href} aria-current={activeSection === item.href ? 'location' : undefined} className={`rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-300 ${activeSection === item.href ? 'bg-espresso text-cream shadow-sm' : 'text-accent hover:bg-cream hover:text-espresso'}`}>{item.label}</a>)}
+        </nav>
         <div className="flex items-center gap-2">
-          <Link to="/auth" className="hidden min-h-11 items-center justify-center rounded-full bg-card px-4 text-sm font-semibold hover:bg-white sm:inline-flex">Sign in</Link>
-          <Link to="/auth" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-espresso px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent sm:px-5">Get started <Icon name="arrow" size={16} /></Link>
+          <Link to="/auth" className="hidden min-h-11 items-center justify-center rounded-full bg-card px-4 text-sm font-semibold hover:bg-white xl:inline-flex">Sign in</Link>
+          <Link to="/auth" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-espresso px-3 py-2.5 text-sm font-semibold text-white hover:bg-accent min-[420px]:gap-2 min-[420px]:px-3.5 sm:px-5"><span className="hidden min-[420px]:inline">Get started</span><span className="min-[420px]:hidden">Start</span><span className="hidden min-[420px]:inline-flex"><Icon name="arrow" size={16} /></span></Link>
+          <button type="button" aria-expanded={menuOpen} aria-controls="primary-menu" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} onClick={() => setMenuOpen(open => !open)} className="grid size-11 place-items-center rounded-full bg-card text-espresso hover:bg-amber lg:hidden"><Icon name={menuOpen ? 'close' : 'menu'} size={19} /></button>
         </div>
       </div>
+      {menuOpen && <div id="primary-menu" className="border-t border-espresso/10 bg-cream/95 lg:hidden">
+        <nav aria-label="Mobile primary" className={`${headerWrap} grid gap-1 py-3`}>
+          {navLinks.map(item => <a key={item.href} href={item.href} aria-current={activeSection === item.href ? 'location' : undefined} onClick={() => setMenuOpen(false)} className={`flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-semibold ${activeSection === item.href ? 'bg-espresso text-cream' : 'text-accent hover:bg-card hover:text-espresso'}`}>{item.label}<Icon name="right" size={15} /></a>)}
+        </nav>
+      </div>}
     </header>
 
     <main>
@@ -337,7 +394,10 @@ export default function App() {
             <p className="font-semibold leading-none"><span className="text-[clamp(2.75rem,4.5vw,3.6rem)] tracking-[-0.045em]">$5</span><span className="ml-1.5 text-base">/month</span></p>
             <p className="text-sm leading-relaxed text-accent">$59.99 billed once a year<br />or $9.99 month to month</p>
           </div>
-          {cta(`${dark} mt-5 w-full sm:w-auto`)}
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            {cta(`${dark} w-full sm:w-auto`)}
+            <a href="#how-it-works" className={`${pill} w-full border border-espresso/10 bg-card/80 text-espresso hover:bg-white sm:w-auto`}>See how it works <Icon name="arrow" size={17} /></a>
+          </div>
           <p className="mt-3 flex items-center gap-2 text-sm text-accent"><Icon name="check" size={16} /> Seven days free to find your rhythm.</p>
           <button type="button" onClick={() => setProductDemo(true)} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline decoration-accent/40 underline-offset-4 sm:hidden">Open Ascended <Icon name="arrow" size={16} /></button>
         </div>
@@ -347,10 +407,10 @@ export default function App() {
             <div className="mb-3 flex pl-2 sm:pl-4">
               <span className="relative inline-flex rounded-full bg-[#F0EDE4] px-[18px] py-2.5 font-sans text-[13px] leading-none font-bold tracking-[1.8px] uppercase text-espresso">
                 Meet your team
-                <svg aria-hidden="true" viewBox="0 0 30 32" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="absolute top-[-18px] left-[calc(100%-2px)] h-[32px] w-[30px] overflow-visible text-[#E79C40]">
+                <svg aria-hidden="true" viewBox="0 0 30 32" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="absolute top-[-16px] left-[calc(100%)] h-[32px] w-[30px] overflow-visible text-[#E79C40]">
                   <path d="M0 13L6.5 2.5" />
                   <path d="M8 19.5L19.5 11.5" />
-                  <path d="M9.5 29.5L23 27" />
+                  <path d="M8.5 29.5L22 27" />
                 </svg>
               </span>
             </div>
@@ -548,9 +608,9 @@ export default function App() {
             {demos.map((demo, index) => <button type="button" key={demo.title} onClick={() => showDemo(index)} className="group relative min-w-0 basis-[77%] shrink-0 snap-start overflow-hidden rounded-2xl bg-accent text-left focus-visible:-outline-offset-4 sm:basis-[37%] lg:basis-[23%]">
               <Photo name={demo.image} className="aspect-[0.9] min-h-52 transition-transform duration-500 group-hover:scale-105" />
               <div className={`${darkGlass} absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xl p-3 sm:inset-x-3 sm:bottom-3`}>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold tracking-[0.09em] text-amber uppercase">{demo.coach} · {demo.category}</p>
-                  <h3 className="mt-1 text-[clamp(1.05rem,2vw,1.45rem)] leading-snug font-semibold tracking-[-0.025em]">{demo.title}</h3>
+                  <h3 className="mt-1 text-[clamp(1rem,1.6vw,1.25rem)] leading-tight font-semibold tracking-[-0.025em]">{demo.title}</h3>
                 </div>
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber text-espresso transition-colors group-hover:bg-cream sm:size-9"><Icon name="play" size={17} /></span>
               </div>
