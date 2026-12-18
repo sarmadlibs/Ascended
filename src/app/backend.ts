@@ -90,6 +90,76 @@ async function request<T>(path: string, init: RequestInit = {}, authenticated = 
   return data as T
 }
 
+export type CoachContext = {
+  level?: string
+  goal?: string
+  coachName?: string
+  coachTone?: string
+  currentDay?: string
+  recentSessions?: Array<{ title: string; completedAt: string; duration: number }>
+}
+
+export type CoachReply = { reply: string; model?: string }
+
+/*
+ * Live AI coach. POSTs to the ascended-ai proxy (Groq gpt-oss-20b for
+ * chat mode). The proxy is public and needs no auth token; the Groq key
+ * lives server-side in the Worker, so no secret ever appears here.
+ * Callers must run safetyGate on the question first and never send a
+ * gated question here. A failed or timed-out call throws ApiError and
+ * the caller falls back to a canned response, stated plainly.
+ */
+const COACH_TIMEOUT_MS = 20000
+
+async function requestCoachReply(question: string, context: CoachContext): Promise<CoachReply> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), COACH_TIMEOUT_MS)
+  try {
+    const response = await fetch(AI_COACH_BASE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'chat',
+        mode: 'chat',
+        question,
+        messages: [{ role: 'user', content: question }],
+        context,
+      }),
+      signal: controller.signal,
+    })
+    const text = await response.text()
+    let data: unknown = {}
+    if (text) {
+      try {
+        data = JSON.parse(text)
+      } catch {
+        data = {}
+      }
+    }
+    if (!response.ok) {
+      const message = typeof data === 'object' && data !== null && 'error' in data && typeof data.error === 'string'
+        ? data.error
+        : response.statusText
+      throw new ApiError(message || 'The live coach could not be reached.', response.status)
+    }
+    const reply = typeof data === 'object' && data !== null && 'reply' in data && typeof data.reply === 'string'
+      ? data.reply
+      : typeof data === 'object' && data !== null && 'answer' in data && typeof data.answer === 'string'
+        ? data.answer
+        : ''
+    if (!reply.trim()) throw new ApiError('The live coach returned an empty reply.', response.status)
+    const model = typeof data === 'object' && data !== null && 'model' in data && typeof data.model === 'string'
+      ? data.model
+      : undefined
+    return { reply, model }
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError('The live coach could not be reached. Check your connection and try again.', 0)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export const backend = {
   config: () => request<BackendConfig>('/config'),
   signup: (email: string, password: string) => request<TokenResponse>('/signup', {
@@ -124,6 +194,7 @@ export const backend = {
   portal: () => request<{ url: string }>('/billing/portal', {
     method: 'POST',
   }, true),
+  askCoach: (question: string, context: CoachContext) => requestCoachReply(question, context),
 }
 
 export function beginGoogleSignIn() {
