@@ -75,13 +75,6 @@ const steps = [
   { image: 'progress', title: 'Log it. Then go again.', copy: 'Tell your coach how it went. Your next workout adjusts from there.' },
 ] as const
 
-const shortcuts = [
-  { label: 'Sample workout', href: '#sample-workout', image: 'deadlift' },
-  { label: 'Exercise guides', href: '#demos', image: 'squat' },
-  { label: 'Pick your coach', href: '#coach-studio', image: 'lineup' },
-  { label: 'Build your trainee', href: '#trainee', image: 'progress' },
-] as const
-
 const navLinks = [
   { label: 'How it works', href: '#how-it-works' },
   { label: 'Coaching', href: '#coach-studio' },
@@ -383,7 +376,7 @@ export default function App() {
     </header>
 
     <main>
-      <section aria-labelledby="hero-title" className={`${wrap} pt-4 pb-8 sm:pt-7 sm:pb-10`}>
+      <section aria-labelledby="hero-title" className={`${wrap} flex flex-col justify-center pt-6 pb-12 sm:pt-10 sm:pb-16 lg:min-h-[calc(100svh-7.25rem)] lg:pt-12 lg:pb-20`}>
         <div className="grid grid-cols-1 items-center gap-8 sm:gap-12 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
         <div className="motion-safe:animate-stage-in">
           <p className={`${eyebrow} w-fit rounded-full bg-card px-3 py-1.5 text-accent`}>Your AI health and performance coach</p>
@@ -430,15 +423,6 @@ export default function App() {
           </div>
         </article>
         </div>
-        <nav aria-label="Explore Ascended" className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-4 sm:gap-3">
-          {shortcuts.map(item => <a key={item.href} href={item.href} className="group flex min-h-16 items-center justify-between gap-1.5 rounded-xl bg-card p-2.5 text-sm leading-snug font-semibold transition-[background-color,translate] duration-300 ease-fluid hover:bg-[#ece5d7] motion-safe:hover:-translate-y-1 sm:gap-2 sm:px-3 lg:px-4">
-            <span>{item.label}</span>
-            <span className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <Photo name={item.image} className="hidden size-9 rounded-lg min-[380px]:block lg:size-11" />
-              <Icon name="right" size={15} />
-            </span>
-          </a>)}
-        </nav>
       </section>
 
       <section id="coach-studio" aria-labelledby="studio-title" className="overflow-x-clip bg-card py-14 sm:py-20 lg:py-24">
