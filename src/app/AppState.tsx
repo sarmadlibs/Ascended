@@ -100,7 +100,8 @@ type AppStateValue = {
   updateProfile: (patch: Partial<ProfilePayload>) => void
   setProfile: Dispatch<SetStateAction<ProfilePayload>>
   setProgram: Dispatch<SetStateAction<ProgramPayload>>
-  completeWorkout: (readiness: WorkoutLogReadiness) => void
+  completeWorkout: (readiness: WorkoutLogReadiness, duration: number) => void
+  retrySave: () => void
   addCheckIn: (checkIn: Omit<LogsPayload['checkIns'][number], 'id' | 'createdAt'>) => void
   addCoachConversation: (conversation: Omit<LogsPayload['coachConversations'][number], 'id' | 'createdAt'>) => void
   updateReward: (id: string, title: string) => void
@@ -182,9 +183,9 @@ function mergeLogs(remote: Partial<LogsPayload>): LogsPayload {
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState(initialProfile)
+  const [profile, setProfile] = useState(() => ({ ...freshProfile(''), name: '' }))
   const [program, setProgram] = useState(initialProgram)
-  const [logs, setLogs] = useState(initialLogs)
+  const [logs, setLogs] = useState(emptyLogs)
   const [account, setAccount] = useState<Account | null>(null)
   const [config, setConfig] = useState<BackendConfig>({ google: false, billing: false })
   const [authStatus, setAuthStatus] = useState<AuthStatus>('loading')
@@ -194,26 +195,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const initialized = useRef(false)
   const remoteReady = useRef(false)
   const saved = useRef({ profile: '', program: '', logs: '' })
+  const [saveAttempt, setSaveAttempt] = useState(0)
+  const saveQueue = useRef<Promise<void>>(Promise.resolve())
+  const session = useRef(0)
 
   const endSession = useCallback((message = '') => {
+    session.current++
     clearStoredToken()
     remoteReady.current = false
     setAccount(null)
     setAuthStatus('guest')
     setAuthError(message)
+    setSaveStatus('idle')
+    setSaveError('')
   }, [])
 
   const hydrate = useCallback(async () => {
     setAuthStatus('loading')
     const me = await backend.me()
     setAccount(me)
-    const remoteProfile = await backend.getProfile()
+    const [remoteProfile, remoteProgram, remoteLogs] = await Promise.all([backend.getProfile(), backend.getProgram(), backend.getLogs()])
     const hydratedProfile = mergeProfile(remoteProfile, me.email)
     setProfile(hydratedProfile)
-    const remoteProgram = await backend.getProgram()
     const hydratedProgram = mergeProgram(remoteProgram)
     setProgram(hydratedProgram)
-    const remoteLogs = await backend.getLogs()
     const hydratedLogs = mergeLogs(remoteLogs)
     setLogs(hydratedLogs)
     saved.current = {
@@ -257,57 +262,27 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!remoteReady.current || authStatus !== 'authenticated') return
-    const serialized = JSON.stringify(profile)
-    if (serialized === saved.current.profile) return
+    const values = { profile: JSON.stringify(profile), program: JSON.stringify(program), logs: JSON.stringify(logs) }
+    const writers = { profile: () => backend.putProfile(profile), program: () => backend.putProgram(program), logs: () => backend.postLogs(logs) }
+    const keys = Object.keys(values) as (keyof typeof values)[]
+    const owner = session.current
+    let canceled = false
     setSaveStatus('saving')
-    setSaveError('')
     const timer = window.setTimeout(() => {
-      backend.putProfile(profile).then(() => {
-        saved.current.profile = serialized
-        setSaveStatus('saved')
-      }).catch(error => {
-        setSaveError(getErrorMessage(error))
-        setSaveStatus('error')
+      saveQueue.current = saveQueue.current.then(async () => {
+        if (canceled || session.current !== owner) return
+        const results = await Promise.allSettled(keys.filter(key => values[key] !== saved.current[key]).map(async key => {
+          await writers[key]()
+          if (session.current === owner) saved.current[key] = values[key]
+        }))
+        if (canceled || session.current !== owner) return
+        const failed = results.find(result => result.status === 'rejected')
+        setSaveError(failed ? getErrorMessage(failed.reason) : '')
+        setSaveStatus(failed ? 'error' : 'saved')
       })
-    }, 600)
-    return () => window.clearTimeout(timer)
-  }, [authStatus, profile])
-
-  useEffect(() => {
-    if (!remoteReady.current || authStatus !== 'authenticated') return
-    const serialized = JSON.stringify(program)
-    if (serialized === saved.current.program) return
-    setSaveStatus('saving')
-    setSaveError('')
-    const timer = window.setTimeout(() => {
-      backend.putProgram(program).then(() => {
-        saved.current.program = serialized
-        setSaveStatus('saved')
-      }).catch(error => {
-        setSaveError(getErrorMessage(error))
-        setSaveStatus('error')
-      })
-    }, 600)
-    return () => window.clearTimeout(timer)
-  }, [authStatus, program])
-
-  useEffect(() => {
-    if (!remoteReady.current || authStatus !== 'authenticated') return
-    const serialized = JSON.stringify(logs)
-    if (serialized === saved.current.logs) return
-    setSaveStatus('saving')
-    setSaveError('')
-    const timer = window.setTimeout(() => {
-      backend.postLogs(logs).then(() => {
-        saved.current.logs = serialized
-        setSaveStatus('saved')
-      }).catch(error => {
-        setSaveError(getErrorMessage(error))
-        setSaveStatus('error')
-      })
-    }, 600)
-    return () => window.clearTimeout(timer)
-  }, [authStatus, logs])
+    }, 400)
+    return () => { canceled = true; window.clearTimeout(timer) }
+  }, [authStatus, profile, program, logs, saveAttempt])
 
   const value = useMemo<AppStateValue>(() => ({
     profile,
@@ -319,34 +294,35 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     authError,
     saveStatus,
     saveError,
+    retrySave: () => setSaveAttempt(value => value + 1),
     hasPaidAccess: Boolean(account?.ent && (account.ent.status === 'active' || (account.ent.status === 'past_due' && new Date(account.ent.periodEnd).getTime() > Date.now()) || (account.ent.status === 'canceled' && new Date(account.ent.periodEnd).getTime() > Date.now()))),
     updateProfile: patch => setProfile(previous => ({ ...previous, ...patch })),
     setProfile,
     setProgram,
-    completeWorkout: readiness => {
-      if (logs.workouts.some(log => log.workoutId === program.nextWorkout.id)) return
+    completeWorkout: (readiness, duration) => {
+      const earned = authStatus === 'authenticated' ? 80 : 40
       const entry = {
         id: `log-${Date.now()}`,
         workoutId: program.nextWorkout.id,
         title: program.nextWorkout.title,
         completedAt: new Date().toISOString(),
-        duration: program.nextWorkout.duration,
+        duration,
         readiness,
-        pointsEarned: 40,
+        pointsEarned: earned,
       }
       setLogs(previous => ({
         ...previous,
         workouts: [entry, ...previous.workouts],
         summary: {
           streak: previous.summary.streak + 1,
-          points: previous.summary.points + 40,
-          totalMinutes: previous.summary.totalMinutes + program.nextWorkout.duration,
+          points: previous.summary.points + earned,
+          totalMinutes: previous.summary.totalMinutes + duration,
           completedWorkouts: previous.summary.completedWorkouts + 1,
         },
       }))
       setProfile(previous => {
         const xp = previous.trainee.xp + 40
-        const stage = xp >= 520 ? 3 : xp >= 280 ? 2 : xp >= 120 ? 1 : 0
+        const stage = Math.max(previous.trainee.stage, xp >= 520 ? 3 : xp >= 280 ? 2 : xp >= 120 ? 1 : 0)
         return { ...previous, trainee: { ...previous.trainee, xp, stage } }
       })
     },
@@ -371,12 +347,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     signin: async (email, password) => {
       const result = await backend.signin(email, password)
       storeToken(result.token)
-      return hydrate()
+      return hydrate().catch(error => { endSession(getErrorMessage(error)); throw error })
     },
     signup: async (email, password, name) => {
       const result = await backend.signup(email, password)
       storeToken(result.token)
-      const hydrated = await hydrate()
+      const hydrated = await hydrate().catch(error => { endSession(getErrorMessage(error)); throw error })
       const named = { ...hydrated, name: name.trim() || hydrated.name, email }
       setProfile(named)
       return named
@@ -389,9 +365,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         failure = error
       } finally {
         endSession()
-        setProfile(initialProfile)
+        setProfile({ ...freshProfile(''), name: '' })
         setProgram(initialProgram)
-        setLogs(initialLogs)
+        setLogs(emptyLogs)
       }
       if (failure) throw failure
     },

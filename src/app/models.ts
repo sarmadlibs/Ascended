@@ -4,6 +4,7 @@ export type Equipment = 'Full gym' | 'Dumbbells' | 'Bodyweight'
 export type TraineeAppearance = {
   color: string
   characterStyle: 'masculine' | 'feminine'
+  bodyShape?: number
   kit: 'classic' | 'motion' | 'pro'
   build: 'balanced' | 'athletic' | 'power'
 }

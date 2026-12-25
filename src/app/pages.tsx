@@ -10,7 +10,8 @@ import TodayExperience from './TodayExperience'
 import WorkoutExperience from './WorkoutExperience'
 import TraineeExperience from './TraineeExperience'
 import type { Equipment, ProfilePayload } from './models'
-import { CharacterImage, Icon, Logo, card, darkButton, eyebrow, title } from './ui'
+import { CharacterImage, Icon, Logo, PageHeading, card, darkButton, eyebrow, secondaryButton, title } from './ui'
+import { moves } from './Wellness'
 
 export { LandingPage }
 
@@ -21,7 +22,11 @@ export function AuthPage() {
   const { account, authStatus, authError, config, profile, signin, signout, signup, startGoogle } = useAppState()
   const navigate = useNavigate()
   const [search] = useSearchParams()
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [mode, setMode] = useState<'signin' | 'signup'>(() => search.get('mode') === 'signup' ? 'signup' : 'signin')
+  const [showPassword, setShowPassword] = useState(false)
+  const plan = search.get('plan')
+  const planQuery = plan === 'yearly' || plan === 'monthly' ? `?plan=${plan}` : ''
+  const destination = (done: boolean) => done ? planQuery ? `/app/account${planQuery}` : '/app/today' : `/onboarding${planQuery}`
   const [notice, setNotice] = useState(search.get('error') ?? authError)
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => {
@@ -39,7 +44,7 @@ export function AuthPage() {
       const loadedProfile = mode === 'signin'
         ? await signin(email, password)
         : await signup(email, password, name)
-      navigate(loadedProfile.onboardingComplete ? '/app/today' : '/onboarding', { replace: true })
+      navigate(destination(loadedProfile.onboardingComplete), { replace: true })
     } catch (error) {
       setNotice(getErrorMessage(error))
     } finally {
@@ -58,7 +63,8 @@ export function AuthPage() {
     }
   }
   const signedIn = authStatus === 'authenticated' && !submitting
-  const home = profile.onboardingComplete ? '/app/today' : '/onboarding'
+  const home = destination(profile.onboardingComplete)
+  if (authStatus === 'loading' && !submitting) return <main className="grid min-h-dvh place-items-center bg-cream"><p role="status" className="text-sm font-bold">Checking your session…</p></main>
   return <main className="relative min-h-dvh overflow-hidden bg-cream text-ink lg:grid lg:grid-cols-[minmax(480px,.88fr)_minmax(540px,1.12fr)]">
     <div className="pointer-events-none absolute -top-48 -left-32 size-[420px] rounded-full bg-amber/20 blur-3xl lg:hidden" />
     <section className="relative z-10 flex min-h-dvh flex-col px-5 py-5 sm:px-9 sm:py-7 lg:px-[clamp(2.5rem,5vw,5.5rem)] lg:py-8 [@media(min-width:64rem)_and_(max-height:68rem)]:py-5">
@@ -75,23 +81,23 @@ export function AuthPage() {
           <Link to={home} replace className={`${darkButton} group mt-1 w-full`}>{profile.onboardingComplete ? 'Continue to today' : 'Continue setup'} <span className="transition-transform group-hover:translate-x-1"><Icon name="arrow" size={16}/></span></Link>
           <button type="button" onClick={switchAccount} className="min-h-12 w-full rounded-full border border-espresso/12 bg-cream/70 text-sm font-bold transition hover:bg-white">Use a different account</button>
         </div> : <>
-        <div role="tablist" aria-label="Account access" className="relative mt-7 [@media(min-width:64rem)_and_(max-height:68rem)]:mt-5 grid grid-cols-2 rounded-2xl bg-card p-1.5">
+        <div role="group" aria-label="Account access" className="relative mt-7 [@media(min-width:64rem)_and_(max-height:68rem)]:mt-5 grid grid-cols-2 rounded-2xl bg-card p-1.5">
           <span aria-hidden="true" className={`absolute inset-y-1.5 w-[calc(50%-6px)] rounded-xl bg-espresso shadow-[0_8px_24px_rgba(69,52,33,.18)] transition-transform duration-500 ease-fluid ${mode === 'signup' ? 'translate-x-full' : ''}`} />
-          <button role="tab" aria-selected={mode === 'signin'} type="button" onClick={() => { setMode('signin'); setNotice('') }} className={`relative z-10 min-h-11 rounded-xl text-sm font-bold transition-colors duration-300 ${mode === 'signin' ? 'text-cream' : 'text-accent'}`}>Sign in</button>
-          <button role="tab" aria-selected={mode === 'signup'} type="button" onClick={() => { setMode('signup'); setNotice('') }} className={`relative z-10 min-h-11 rounded-xl text-sm font-bold transition-colors duration-300 ${mode === 'signup' ? 'text-cream' : 'text-accent'}`}>Create account</button>
+          <button aria-pressed={mode === 'signin'} disabled={submitting} type="button" onClick={() => { setMode('signin'); setShowPassword(false); setNotice('') }} className={`relative z-10 min-h-11 rounded-xl text-sm font-bold transition-colors duration-300 ${mode === 'signin' ? 'text-cream' : 'text-accent'}`}>Sign in</button>
+          <button aria-pressed={mode === 'signup'} disabled={submitting} type="button" onClick={() => { setMode('signup'); setShowPassword(false); setNotice('') }} className={`relative z-10 min-h-11 rounded-xl text-sm font-bold transition-colors duration-300 ${mode === 'signup' ? 'text-cream' : 'text-accent'}`}>Create account</button>
         </div>
         <form key={`form-${mode}`} onSubmit={submit} className="mt-6 grid gap-4 motion-safe:animate-auth-fields [@media(min-width:64rem)_and_(max-height:68rem)]:mt-4 [@media(min-width:64rem)_and_(max-height:68rem)]:gap-3">
           {mode === 'signup' && <label className="grid gap-2 text-sm font-bold">First name<input name="name" autoComplete="given-name" className={field} placeholder="What should your coach call you?" required /></label>}
           <label className="grid gap-2 text-sm font-bold">Email address<input name="email" type="email" autoComplete="email" inputMode="email" className={field} placeholder="you@example.com" required /></label>
-          <label className="grid gap-2 text-sm font-bold"><span className="flex items-center justify-between"><span>Password</span>{mode === 'signin' && <span className="text-xs font-normal text-accent">8+ characters</span>}</span><input name="password" type="password" minLength={8} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} className={field} placeholder={mode === 'signin' ? 'Enter your password' : 'Create at least 8 characters'} required /></label>
+          <div className="grid gap-2"><label htmlFor="auth-password" className="text-sm font-bold">Password</label><div className="relative"><input id="auth-password" name="password" type={showPassword ? 'text' : 'password'} minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} className={`${field} pr-20`} placeholder={mode === 'signin' ? 'Enter your password' : 'At least 8 characters'} required /><button type="button" aria-controls="auth-password" aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)} className="absolute top-1 right-1 min-h-11 rounded-lg px-3 text-sm font-bold text-accent">{showPassword ? 'Hide' : 'Show'}</button></div></div>
           <button disabled={submitting} className={`${darkButton} group mt-1 w-full overflow-hidden shadow-[0_14px_32px_rgba(69,52,33,.2)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(69,52,33,.26)] disabled:translate-y-0 disabled:opacity-60`}>{submitting ? <><span className="size-4 animate-spin rounded-full border-2 border-cream/30 border-t-cream" />Opening your plan…</> : <>{mode === 'signin' ? 'Open my plan' : 'Create my plan'} <span className="transition-transform duration-300 group-hover:translate-x-1"><Icon name="arrow" size={17} /></span></>}</button>
         </form>
         {config.google && <><div className="my-5 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.14em] text-accent [@media(min-width:64rem)_and_(max-height:68rem)]:my-3.5"><span className="h-px flex-1 bg-espresso/10" />or continue with<span className="h-px flex-1 bg-espresso/10" /></div><button type="button" onClick={startGoogle} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-espresso/12 bg-white text-sm font-bold shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-espresso/25 hover:shadow-md"><span className="grid size-7 place-items-center rounded-full bg-card font-extrabold">G</span> Google</button></>}
         </>}
         {notice && <p role="alert" aria-live="polite" className="mt-4 flex items-start gap-3 rounded-2xl border border-accent/10 bg-amber/45 p-4 text-sm leading-relaxed motion-safe:animate-arrive"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-espresso text-[10px] font-bold text-cream">!</span>{notice}</p>}
-        <Link to="/onboarding" className="group mt-5 flex min-h-11 items-center justify-center gap-2 text-sm font-bold text-accent transition hover:text-espresso [@media(min-width:64rem)_and_(max-height:68rem)]:mt-2">Explore Ascended <span className="transition-transform group-hover:translate-x-1"><Icon name="arrow" size={15}/></span></Link>
+        <Link to="/onboarding" className="group mt-5 flex min-h-11 items-center justify-center gap-2 text-sm font-bold text-accent transition hover:text-espresso [@media(min-width:64rem)_and_(max-height:68rem)]:mt-2">Try without an account <span className="transition-transform group-hover:translate-x-1"><Icon name="arrow" size={15}/></span></Link>
       </div>
-      <p className="mx-auto max-w-[460px] text-center text-[11px] leading-relaxed text-accent/70">By continuing, you agree to the Ascended terms and privacy policy.</p>
+      <p className="mx-auto max-w-[460px] text-center text-sm leading-relaxed text-accent">We don’t assume you speak gym.</p>
     </section>
     <section className="relative hidden min-h-dvh overflow-hidden bg-espresso lg:block">
       <CharacterImage src="/images/coaches/team-lineup-transparent.webp" alt="The Ascended team" className="absolute inset-0 size-full motion-safe:animate-coach-shot" />
@@ -124,9 +130,15 @@ export function WorkoutPage() {
 export function LibraryPage() {
   const { program } = useAppState()
   const [filter, setFilter] = useState('All')
-  const filters = ['All', ...new Set(program.library.map(item => item.category))]
-  const items = filter === 'All' ? program.library : program.library.filter(item => item.category === filter)
-  return <><p className={eyebrow}>Movement library</p><h1 className={`mt-2 ${title}`}>Strength, mobility, yoga, and recovery for the day you have.</h1><div className="mt-7 flex gap-2 overflow-x-auto pb-2">{filters.map(item => <button type="button" key={item} onClick={() => setFilter(item)} className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-bold ${filter === item ? 'bg-espresso text-cream' : 'bg-cream'}`}>{item}</button>)}</div><div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map(item => <article key={item.id} className="overflow-hidden rounded-[24px] bg-cream"><CharacterImage src={item.image} alt={`${item.coach} demonstrating ${item.title}`} className="aspect-[1.2]" /><div className="p-5"><p className="text-xs font-bold text-accent">{item.category} · {item.duration} min</p><h2 className="mt-2 text-2xl font-medium tracking-[-.035em]">{item.title}</h2><div className="mt-5 flex items-center justify-between"><span className="text-xs font-bold">{item.coach} · {item.level}</span><Link to="/app/workout" className="grid size-11 place-items-center rounded-full bg-espresso text-cream" aria-label={`Open ${item.title}`}><Icon name="play" size={17}/></Link></div></div></article>)}</div></>
+  const [query, setQuery] = useState('')
+  const filters = ['All', ...new Set(moves.map(item => item.category))]
+  const items = moves.filter(item => (filter === 'All' || item.category === filter) && `${item.label} ${item.category} ${item.cue}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const pictures: Record<string, string> = { chair: '/images/coaches/leo-squat.webp', slide: '/images/coaches/june-wall-slide.webp', walk: '/images/coaches/owen-rest.webp', reach: '/images/coaches/frank-stretch.webp' }
+  return <><PageHeading label="Movement library" heading="Find a move that fits." description="Look up an exercise or choose something gentle. Every activity comes with plain-English steps and an optional timer." action={<Link to="/app/guides" className={darkButton}>Open Guide Builder <Icon name="arrow" size={16} /></Link>} />
+    <section className={card}><label className="block text-sm font-bold" htmlFor="movement-search">Search activities</label><input id="movement-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try “wall”, “walk”, or “stretching”" className={`${field} mt-2 max-w-lg`} /><div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter activities">{filters.map(item => <button type="button" key={item} aria-pressed={filter === item} onClick={() => setFilter(item)} className={filter === item ? darkButton : secondaryButton}>{item}</button>)}</div></section>
+    {!items.length && <div className={`${card} mt-5`} role="status"><h2 className="text-xl font-medium">No matching activities</h2><p className="mt-2 text-sm text-accent">Try a shorter search or clear the filters.</p><button type="button" className={`${secondaryButton} mt-3`} onClick={() => { setFilter('All'); setQuery('') }}>Clear filters</button></div>}
+    <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map(item => <article key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-espresso/10 bg-cream">{pictures[item.id] ? <CharacterImage src={pictures[item.id]} alt="" className="aspect-[2]" /> : <div aria-hidden="true" className="grid min-h-24 place-items-center bg-amber/25"><Icon name={item.category === 'Mental reset' ? 'spark' : 'mark'} size={35} /></div>}<div className="flex flex-1 flex-col p-5"><p className={eyebrow}>{item.category} · {item.seconds} sec</p><h2 className="mt-2 text-2xl font-medium tracking-[-.035em]">{item.label}</h2><p className="mt-3 grow text-sm leading-relaxed text-accent">{item.cue}</p><Link to={`/app/guides?focus=${encodeURIComponent(item.category)}&pick=${item.id}`} className={`${secondaryButton} mt-5 self-start`} aria-label={`Guide me through ${item.label}`}>Guide me through it <Icon name="arrow" size={16}/></Link></div></article>)}</div>
+    {program.library.length > 0 && <section className={`${card} mt-5`}><h2 className="text-xl font-medium">Your plan’s movement topics</h2><p className="mt-2 text-sm text-accent">{[...new Set(program.library.map(item => item.category))].join(' · ')}</p><Link to="/app/plan" className={`${secondaryButton} mt-4`}>See my weekly plan</Link></section>}</>
 }
 
 export function ProgressPage() {
@@ -146,10 +158,12 @@ export function CoachPage() {
 }
 
 export function AccountPage() {
-  const { account, authStatus, config, openBillingPortal, profile, saveError, saveStatus, setProfile, signout, startCheckout } = useAppState()
+  const { account, authStatus, config, openBillingPortal, profile, refreshAccount, saveStatus, setProfile, signout, startCheckout } = useAppState()
   const navigate = useNavigate()
-  const [billingBusy, setBillingBusy] = useState<'' | 'yearly' | 'monthly' | 'portal'>('')
+  const [search] = useSearchParams()
+  const [billingBusy, setBillingBusy] = useState<'' | 'yearly' | 'monthly' | 'portal' | 'refresh'>('')
   const [billingError, setBillingError] = useState('')
+  const [billingNotice, setBillingNotice] = useState('')
   const updateSettings = (patch: Partial<ProfilePayload['settings']>) => setProfile(previous => ({ ...previous, settings: { ...previous.settings, ...patch } }))
   async function checkout(plan: 'yearly' | 'monthly') {
     setBillingError('')
@@ -182,7 +196,29 @@ export function AccountPage() {
     }
   }
   const entitlement = account?.ent
-  return <><div className="flex flex-wrap items-end justify-between gap-4"><div><p className={eyebrow}>Account</p><h1 className={`mt-2 ${title}`}>Your plan, your preferences.</h1></div><span className={`rounded-full px-3 py-2 text-xs font-bold ${saveStatus === 'error' ? 'bg-[#f7d5cb]' : 'bg-cream'}`}>{authStatus === 'guest' ? 'Not signed in' : saveStatus === 'saving' ? 'Saving…' : saveStatus === 'error' ? 'Save failed' : 'Synced across devices'}</span></div>{saveError && <p role="alert" className="mt-4 rounded-xl bg-[#f7d5cb] p-4 text-sm">{saveError}</p>}<div className="mt-7 grid gap-5 lg:grid-cols-[1fr_.65fr]"><section className={card}><h2 className="text-2xl font-medium">Profile</h2><div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm font-bold">Name<input value={profile.name} onChange={event => setProfile(previous => ({ ...previous, name: event.target.value }))} className={field} /></label><label className="grid gap-2 text-sm font-bold">Email<input value={account?.email ?? profile.email} readOnly className={`${field} opacity-60`} /></label><SettingChoice label="Goal" value={profile.preferences.goal} options={goals} onChange={goal => setProfile(previous => ({ ...previous, preferences: { ...previous.preferences, goal } }))} /><SettingChoice label="Equipment" value={profile.preferences.equipment} options={equipment} onChange={value => setProfile(previous => ({ ...previous, preferences: { ...previous.preferences, equipment: value as Equipment } }))} /></div><p className="mt-5 text-xs leading-relaxed text-accent">{authStatus === 'authenticated' ? 'Changes save automatically.' : 'Sign in to save changes across devices.'}</p></section><div className="grid gap-5"><section className={card}><h2 className="text-2xl font-medium">Notifications</h2><div className="mt-4 grid gap-2"><Toggle label="Workout reminders" checked={profile.settings.workoutReminders} onChange={workoutReminders => updateSettings({ workoutReminders })} /><Toggle label="Weekly progress summary" checked={profile.settings.weeklySummary} onChange={weeklySummary => updateSettings({ weeklySummary })} /><Toggle label="Reduce motion" checked={profile.settings.reducedMotion} onChange={reducedMotion => updateSettings({ reducedMotion })} /></div></section>{entitlement ? <section className="rounded-[24px] bg-amber p-6"><p className="text-xs font-bold uppercase tracking-[.14em]">Ascended {entitlement.plan}</p><p className="mt-3 text-3xl font-medium capitalize">{entitlement.status.replace('_', ' ')}</p><p className="mt-2 text-sm leading-relaxed">{entitlement.status === 'canceled' ? 'Your access continues' : 'Current billing period ends'} on {new Date(entitlement.periodEnd).toLocaleDateString()}.</p><button type="button" disabled={Boolean(billingBusy)} onClick={portal} className={`${darkButton} mt-5 w-full disabled:opacity-50`}>{billingBusy === 'portal' ? 'Opening…' : 'Manage billing'}</button></section> : config.billing && authStatus === 'authenticated' ? <section className="rounded-[24px] bg-amber p-6"><p className="text-xs font-bold uppercase tracking-[.14em]">Choose your membership</p><div className="mt-4 grid gap-2"><button type="button" disabled={Boolean(billingBusy)} onClick={() => checkout('yearly')} className="rounded-2xl bg-espresso p-4 text-left text-cream disabled:opacity-50"><span className="text-xs font-bold text-amber">BEST VALUE</span><strong className="mt-1 block text-2xl">$59.99 / year</strong><span className="text-xs text-cream/60">About $5 per month</span></button><button type="button" disabled={Boolean(billingBusy)} onClick={() => checkout('monthly')} className="rounded-2xl bg-cream/75 p-4 text-left disabled:opacity-50"><strong className="block text-xl">$9.99 / month</strong><span className="text-xs text-accent">Cancel through the billing portal</span></button></div></section> : null}{billingError && <p role="alert" className="rounded-xl bg-[#f7d5cb] p-4 text-sm">{billingError}</p>}<button type="button" onClick={logout} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-espresso text-sm font-bold text-cream"><Icon name="logout" size={18}/> {authStatus === 'authenticated' ? 'Sign out' : 'Return to sign in'}</button></div></div></>
+  async function refreshBilling() {
+    setBillingBusy('refresh')
+    setBillingError('')
+    setBillingNotice('')
+    try {
+      const latest = await refreshAccount()
+      setBillingNotice(latest.ent ? 'Membership status updated.' : 'We don’t see a membership yet. If you just checked out, check again in a moment.')
+    } catch (error) {
+      setBillingError(getErrorMessage(error))
+    } finally {
+      setBillingBusy('')
+    }
+  }
+  return <><PageHeading label="Account & billing" heading="Make Ascended work for you." description="Manage your profile, membership, and how the app feels to use." action={authStatus === 'authenticated' ? <Link to="/app/rewards" className={`${secondaryButton} border-amber bg-amber/35`}><Icon name="spark" size={17} /> First Member</Link> : undefined} />
+    <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid content-start gap-5"><section className={card}><h2 className="text-2xl font-medium">Your profile</h2><div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm font-bold">Name<input value={profile.name} onChange={event => setProfile(previous => ({ ...previous, name: event.target.value }))} className={field} autoComplete="given-name" maxLength={60} /></label><label className="grid gap-2 text-sm font-bold">Email<input value={account?.email ?? profile.email} placeholder="Not signed in" readOnly className={field} /></label><SettingChoice label="Goal" value={profile.preferences.goal} options={goals} onChange={goal => setProfile(previous => ({ ...previous, preferences: { ...previous.preferences, goal } }))} /><SettingChoice label="Equipment" value={profile.preferences.equipment} options={equipment} onChange={value => setProfile(previous => ({ ...previous, preferences: { ...previous.preferences, equipment: value as Equipment } }))} /></div><p className="mt-4 text-sm text-accent">{authStatus === 'guest' ? 'Preview changes are temporary.' : saveStatus === 'saving' ? 'Saving your changes…' : saveStatus === 'error' ? 'Some changes have not synced.' : 'Profile changes save automatically.'}</p></section>
+      <section className={card}><h2 className="text-2xl font-medium">App preferences</h2><div className="mt-4 grid gap-2"><Toggle label="Reduce motion" checked={profile.settings.reducedMotion} onChange={reducedMotion => updateSettings({ reducedMotion })} /></div><p className="mt-4 text-sm text-accent">Ascended also respects your device’s reduced-motion setting.</p></section></div>
+      <div className="grid content-start gap-5"><section className={`${card} border-amber`}><p className={eyebrow}>Membership</p>
+        {entitlement ? <><h2 className="mt-2 text-2xl font-medium capitalize">{entitlement.plan} plan · {entitlement.status.replace('_', ' ')}</h2><p className="mt-3 text-sm text-accent">{entitlement.status === 'canceled' ? 'Access end date' : 'Current billing period ends'}: {new Date(entitlement.periodEnd).toLocaleDateString()}.</p><button type="button" disabled={Boolean(billingBusy)} onClick={portal} className={`${darkButton} mt-5`}>{billingBusy === 'portal' ? 'Opening billing…' : 'Manage billing'}</button></> : config.billing && authStatus === 'authenticated' ? <><h2 className="mt-2 text-2xl font-medium">Choose your membership</h2><p className="mt-2 text-sm text-accent">The same features on both plans. Stripe shows the trial and billing terms before you confirm.</p><div className="mt-4 grid gap-2">{(['yearly', 'monthly'] as const).map(plan => <button type="button" key={plan} disabled={Boolean(billingBusy)} onClick={() => checkout(plan)} className={`min-h-16 rounded-xl border p-4 text-left text-sm font-bold disabled:opacity-60 ${search.get('plan') === plan ? 'border-accent bg-amber/45' : 'border-espresso/10 bg-card hover:border-accent'}`}>{billingBusy === plan ? 'Opening Stripe…' : plan === 'yearly' ? '$59.99 per year · Best value' : '$9.99 per month'}{search.get('plan') === plan && billingBusy !== plan && <span className="mt-1 block font-normal text-accent">Your selected plan</span>}</button>)}</div></> : <><h2 className="mt-2 text-2xl font-medium">{authStatus === 'guest' ? 'Sign in to see billing' : 'Checkout is unavailable right now'}</h2><p className="mt-3 text-sm text-accent">{authStatus === 'guest' ? 'Your preview doesn’t create a subscription.' : 'You can keep using your plan while checkout is unavailable.'}</p>{authStatus === 'guest' && <Link to="/auth" className={`${darkButton} mt-4`}>Sign in</Link>}</>}
+        {authStatus === 'authenticated' && <button type="button" disabled={Boolean(billingBusy)} onClick={refreshBilling} className={`${secondaryButton} mt-4`}>{billingBusy === 'refresh' ? 'Checking…' : 'Refresh membership status'}</button>}
+        {billingNotice && <p role="status" className="mt-4 text-sm text-accent">{billingNotice}</p>}{billingError && <p role="alert" className="mt-4 rounded-xl bg-amber/35 p-4 text-sm">{billingError}</p>}
+      </section><button type="button" onClick={logout} className={`${secondaryButton} justify-self-start`}><Icon name="logout" size={18}/> {authStatus === 'authenticated' ? 'Sign out' : 'Leave preview'}</button></div>
+    </div></>
 }
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {

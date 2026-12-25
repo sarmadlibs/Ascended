@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { characterBackgroundFor } from '../characters'
 import { useAppState } from './AppState'
 
@@ -30,36 +30,61 @@ export function Logo({ light = false }: { light?: boolean }) {
 }
 
 export function CharacterImage({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
+  const [failed, setFailed] = useState('')
   const position = /(^|\s)(absolute|fixed)(\s|$)/.test(className) ? '' : 'relative '
-  return <div className={`${position}overflow-hidden ${className}`} style={{ backgroundColor: characterBackgroundFor(src) }}><img src={src} alt={alt} className="absolute inset-0 size-full object-contain" /></div>
+  return <div className={`${position}overflow-hidden ${className}`} style={{ backgroundColor: characterBackgroundFor(src) }}>{!src || failed === src ? <span className="absolute inset-0 grid place-content-center justify-items-center gap-2 p-2 text-center text-sm text-espresso" role={alt ? 'img' : undefined} aria-label={alt || undefined}><Icon name="mark" size={28} /></span> : <img src={src} alt={alt} loading="lazy" onError={() => setFailed(src)} className="absolute inset-0 size-full object-contain" />}</div>
 }
 
 const nav = [
   ['/app/today', 'Today', 'home'],
   ['/app/plan', 'Plan', 'calendar'],
-  ['/app/workout', 'Workout', 'play'],
-  ['/app/library', 'Library', 'book'],
+  ['/app/library', 'Guides', 'book'],
   ['/app/progress', 'Progress', 'trend'],
-  ['/app/trainee', 'Trainee', 'spark'],
   ['/app/coach', 'Coach', 'user'],
-  ['/app/account', 'Account', 'settings'],
 ] as const
 
 export function AppShell() {
-  const { profile, logs, authStatus, saveStatus } = useAppState()
-  return <div className="min-h-dvh bg-card text-ink">
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[238px] flex-col bg-espresso p-5 text-cream lg:flex">
-      <Logo light />
-      <nav className="mt-10 grid gap-1">{nav.map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-bold transition-colors ${isActive ? 'bg-amber text-espresso' : 'text-cream/70 hover:bg-cream/10 hover:text-cream'}`}><Icon name={icon} size={19} />{label}</NavLink>)}</nav>
-      <div className="mt-auto rounded-2xl bg-cream/8 p-4"><p className="text-xs font-bold text-amber">{profile.trainee.name} · Level {profile.trainee.stage + 1}</p><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-cream/10"><div className="h-full rounded-full bg-amber" style={{ width: `${Math.min(100, profile.trainee.xp / 5.2)}%` }} /></div><p className="mt-3 text-xs text-cream/60">{logs.summary.points} consistency points</p></div>
-    </aside>
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-espresso/8 bg-card/90 px-4 backdrop-blur-xl lg:ml-[238px] lg:px-8"><div className="lg:hidden"><Logo /></div><div className="hidden items-center gap-3 lg:flex"><p className="text-sm font-bold text-accent">No more guessing. One clear next move.</p>{authStatus === 'authenticated' && <span className={`text-[10px] font-bold uppercase tracking-[.12em] ${saveStatus === 'error' ? 'text-[#a3412e]' : 'text-accent/55'}`}>{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'error' ? 'Sync failed' : 'Synced'}</span>}</div><NavLink to="/app/account" className="flex items-center gap-2 rounded-full bg-cream p-1.5 pr-3 text-xs font-bold"><span className="grid size-8 place-items-center rounded-full bg-amber">{profile.name.slice(0, 1)}</span>{profile.name}</NavLink></header>
-    <main className="px-4 pt-5 pb-28 sm:px-6 lg:ml-[238px] lg:px-9 lg:pt-8 lg:pb-12"><div className="mx-auto max-w-[1220px] motion-safe:animate-arrive"><Outlet /></div></main>
-    <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-6 rounded-2xl bg-espresso p-1.5 text-cream shadow-[0_18px_50px_rgba(69,52,33,.28)] lg:hidden">{nav.slice(0, 6).map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold ${isActive ? 'bg-amber text-espresso' : 'text-cream/60'}`}><Icon name={icon} size={17}/>{label}</NavLink>)}</nav>
+  const { profile, authStatus, saveStatus, retrySave } = useAppState()
+  const { pathname } = useLocation()
+  const content = useRef<HTMLElement>(null)
+  const previousPath = useRef(pathname)
+  useEffect(() => {
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    content.current?.focus({ preventScroll: true })
+  }, [pathname])
+  return <div data-reduce-motion={profile.settings.reducedMotion} className="min-h-dvh bg-card text-ink">
+    <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-cream focus:p-3">Skip to content</a>
+    <header className="sticky top-0 z-30 border-b border-espresso/10 bg-cream/95 backdrop-blur-xl">
+      <div className="mx-auto flex min-h-16 max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-8">
+        <Link to="/app/today" aria-label="Ascended home" className="inline-flex min-h-11 items-center"><Logo /></Link>
+        <nav aria-label="Main navigation" className="hidden gap-1 lg:flex">{nav.map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => `inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold ${isActive ? 'bg-amber' : 'hover:bg-card'}`}><Icon name={icon} size={17} />{label}</NavLink>)}</nav>
+        <NavLink to="/app/account" aria-label="Account and billing" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-espresso/12 px-3 text-sm font-bold hover:bg-card"><Icon name="settings" size={17} /><span>Account</span></NavLink>
+      </div>
+      <nav aria-label="Member tools" className="border-t border-espresso/8"><div className="mx-auto flex min-h-11 max-w-[1320px] flex-wrap items-center gap-x-3 px-4 sm:gap-x-6 sm:px-8">{[
+        ['/app/coach?topic=food', 'Marco'],
+        ['/app/coach?topic=science', 'Iris'],
+        ['/app/trainee', 'Trainee'],
+        ['/app/rewards', 'Rewards'],
+        ['/app/store', 'Store'],
+      ].map(([to, label]) => <Link key={to} to={to} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline">{label}</Link>)}</div></nav>
+    </header>
+    <main ref={content} tabIndex={-1} id="workspace-content" className="mx-auto max-w-[1320px] px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none sm:px-8 lg:pt-10 lg:pb-14">
+      {authStatus === 'guest' && <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-espresso/10 bg-cream px-4 text-sm"><p className="py-2">You’re exploring a preview. Changes won’t be saved after you leave.</p><Link className="inline-flex min-h-11 items-center font-bold underline" to="/auth">Sign in to save</Link></div>}
+      {authStatus === 'authenticated' && saveStatus === 'saving' && <p role="status" className="mb-3 text-sm text-accent">Saving your changes…</p>}
+      {saveStatus === 'error' && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/20 bg-cream p-4 text-sm"><p>Your changes are still here, but couldn’t sync.</p><button type="button" onClick={retrySave} className={secondaryButton}>Try saving again</button></div>}
+      <div key={pathname} className="motion-safe:animate-arrive"><Outlet /></div>
+    </main>
+    <nav aria-label="Main navigation" className="fixed inset-x-2 bottom-[max(.5rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-2xl border border-espresso/12 bg-cream p-1 shadow-[0_10px_30px_rgba(69,52,33,.18)] lg:hidden">{nav.map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => `flex min-h-13 flex-col items-center justify-center gap-1 rounded-xl text-sm font-bold ${isActive || (to === '/app/plan' && pathname === '/app/workout') ? 'bg-amber text-espresso' : 'text-espresso'}`}><Icon name={icon} size={17}/>{label}</NavLink>)}</nav>
   </div>
 }
 
-export const eyebrow = 'text-xs font-extrabold uppercase tracking-[.14em] text-accent'
-export const title = 'text-balance text-[clamp(2.6rem,7vw,5.2rem)] leading-[.98] font-medium tracking-[-.055em]'
-export const card = 'rounded-[24px] bg-cream p-5 sm:p-7'
-export const darkButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-espresso px-6 text-sm font-bold text-cream transition hover:bg-accent'
+export const eyebrow = 'text-sm font-bold uppercase tracking-[.12em] text-accent'
+export const title = 'text-balance text-[clamp(2.35rem,6.6vw,4.6rem)] leading-[1.02] font-medium tracking-[-.055em]'
+export const card = 'rounded-[24px] border border-espresso/10 bg-cream p-5 sm:p-7'
+export const darkButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-espresso px-5 text-center text-sm font-bold text-cream transition-colors hover:bg-accent disabled:opacity-60'
+export const secondaryButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-espresso/15 bg-cream px-5 text-center text-sm font-bold text-espresso transition-colors hover:bg-card disabled:opacity-60'
+export function PageHeading({ label, heading, description, action }: { label: string; heading: string; description: string; action?: ReactNode }) {
+  return <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className={eyebrow}>{label}</p><h1 className={`mt-2 ${title}`}>{heading}</h1><p className="mt-3 max-w-2xl text-base leading-relaxed text-accent">{description}</p></div>{action}</div>
+}

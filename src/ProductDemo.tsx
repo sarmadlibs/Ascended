@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { characterBackgroundFor, primaryCoaches, specialists, type CoachTone } from './characters'
 import TraineeCharacter from './TraineeCharacter'
+import { CoachPicker, coachingVoices } from './app/CoachPicker'
+import { TraineeLook, TraineeLookControls } from './app/TraineeLook'
+import type { TraineeAppearance } from './app/models'
 
 type IconName = 'arrow' | 'check' | 'close' | 'clock' | 'gift' | 'home' | 'mark' | 'spark' | 'trend' | 'user'
 type Equipment = 'Full gym' | 'Dumbbells' | 'Bodyweight'
@@ -54,6 +57,8 @@ type SavedState = {
   traineeVibe: string
   traineeColor: string
   traineePhoto: string
+  traineeStyle: TraineeAppearance['characterStyle']
+  traineeShape?: number
 }
 
 const initialState: SavedState = {
@@ -74,6 +79,7 @@ const initialState: SavedState = {
   traineeVibe: 'Focused',
   traineeColor: '#FFC671',
   traineePhoto: '',
+  traineeStyle: 'masculine',
 }
 
 const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -83,7 +89,6 @@ const traineeStages = [
   { name: 'Getting stronger', threshold: 6, note: 'Consistency is turning into capability.' },
   { name: 'In your element', threshold: 10, note: 'Training is part of how you live.' },
 ] as const
-const traineeColors = ['#FFC671', '#C4775A', '#6F8C7A', '#8A6B9E']
 
 function loadState(): SavedState {
   try {
@@ -136,8 +141,8 @@ function resizePhoto(file: File) {
   })
 }
 
-export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit: () => void; startAtTrainee?: boolean }) {
-  const [state, setState] = useState<SavedState>(loadState)
+export default function ProductDemo({ onExit, startAtTrainee = false, initialLook }: { onExit: () => void; startAtTrainee?: boolean; initialLook?: TraineeAppearance }) {
+  const [state, setState] = useState<SavedState>(() => ({ ...loadState(), ...(initialLook && { traineeColor: initialLook.color, traineeStyle: initialLook.characterStyle, traineeShape: initialLook.bodyShape }) }))
   const [tab, setTab] = useState<(typeof nav)[number][0]>(startAtTrainee ? 'Trainee' : 'Today')
   const [step, setStep] = useState(startAtTrainee ? 4 : 0)
   const [workoutOpen, setWorkoutOpen] = useState(false)
@@ -158,6 +163,8 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
 
   const coach = primaryCoaches[state.coach] ?? primaryCoaches[0]
   const coachName = state.customCoach || coach.name
+  const look: TraineeAppearance = { color: state.traineeColor, characterStyle: state.traineeStyle, bodyShape: state.traineeShape, kit: 'classic', build: 'balanced' }
+  const updateLook = (patch: Partial<TraineeAppearance>) => update({ traineeColor: patch.color ?? look.color, traineeStyle: patch.characterStyle ?? look.characterStyle, traineeShape: patch.bodyShape ?? look.bodyShape })
   const recommendedMinutes = readiness === 'Short on time' ? 15 : readiness === 'Tired' ? 25 : state.minutes
   const moves = useMemo(() => workoutFor(state.equipment, recommendedMinutes), [state.equipment, recommendedMinutes])
   const workoutId = `week-${state.completed.length + 1}`
@@ -207,7 +214,7 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
           <button type="button" onClick={onExit} className="grid size-11 place-items-center rounded-full bg-card" aria-label="Close Ascended"><Icon name="close" /></button>
         </div>
         <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-card"><div className="h-full rounded-full bg-amber transition-[width] duration-500 ease-fluid" style={{ width: `${(step + 1) / 5 * 100}%` }} /></div>
-        <div className="mx-auto grid w-full max-w-2xl flex-1 content-center py-10">
+        <div className={`mx-auto grid w-full flex-1 content-center py-10 ${step >= 3 ? 'max-w-4xl' : 'max-w-2xl'}`}>
           <div key={step} className="motion-safe:animate-stage-in">
             {step === 0 && <>
               <p className="text-sm font-semibold text-accent">Takes about 60 seconds</p>
@@ -237,26 +244,20 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
             {step === 3 && <>
               <p className="text-sm font-semibold text-accent">Your coach</p>
               <h1 className="mt-3 text-balance text-[clamp(2.5rem,7vw,4.8rem)] leading-[1.02] font-medium tracking-[-0.05em]">Choose who keeps you moving.</h1>
-              <div className="mt-7 grid grid-cols-3 gap-2 sm:grid-cols-6">
-                {primaryCoaches.map((item, index) => <button key={item.name} type="button" aria-pressed={index === state.coach} onClick={() => update({ coach: index, coachName: item.name, customCoach: '', tone: item.defaultTone })} style={index === state.coach ? { boxShadow: `inset 0 -4px 0 ${item.accentColor}` } : undefined} className={`overflow-hidden rounded-xl text-left transition-[transform,background-color] duration-300 ease-fluid motion-safe:hover:-translate-y-1 ${index === state.coach ? 'bg-amber' : 'bg-card'}`}>
-                  <img src={item.image} alt="" className="aspect-[0.85] w-full object-contain" style={{ backgroundColor: characterBackgroundFor(item.image) }} />
-                  <span className="block p-2 text-sm font-semibold">{item.name}</span>
-                </button>)}
-              </div>
-              <ChoiceGroup label="Coaching style" value={state.tone} options={['Supportive', 'Technical', 'Direct']} onChange={value => update({ tone: value as CoachTone })} />
+              <div className="mt-7"><CoachPicker name={coach.name} tone={state.tone} onChoose={(item, index) => update({ coach: index, coachName: item.name, customCoach: '' })} onTone={tone => update({ tone })} /></div>
             </>}
             {step === 4 && <>
               <p className="text-sm font-semibold text-accent">Your trainee</p>
-              <h1 className="mt-3 text-balance text-[clamp(2.5rem,7vw,4.8rem)] leading-[1.02] font-medium tracking-[-0.05em]">Now create who trains beside you.</h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-accent">{coachName} coaches you both. Your trainee evolves through completed workouts and milestones—never body weight.</p>
-              <div className="mt-7 grid items-center gap-6 sm:grid-cols-[180px_1fr]">
-                <TraineeCharacter name={state.traineeName || state.name} photo={state.traineePhoto} color={state.traineeColor} stage={0} variant="full" className="mx-auto h-64 w-48" />
+              <h1 className="mt-3 text-balance text-[clamp(2.5rem,7vw,4.8rem)] leading-[1.02] font-medium tracking-[-0.05em]">Meet your trainee.</h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-accent">Move the slider to try a look. Appearance doesn’t change workout progress. This preview saves on this browser.</p>
+              <div className="mt-6 grid items-start gap-5 sm:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+                <TraineeLook name={state.traineeName || state.name} appearance={look} className="mx-auto w-full max-w-[185px] sm:max-w-[300px]" />
                 <div className="grid gap-3">
+                  <TraineeLookControls appearance={look} onChange={updateLook} />
                   <label className="grid gap-1.5 text-sm font-semibold">Trainee name
                     <input value={state.traineeName} onChange={event => update({ traineeName: event.target.value })} placeholder={`${state.name || 'Your'}'s trainee`} maxLength={30} className="min-h-12 rounded-xl bg-card px-4 text-base" />
                   </label>
                   <ChoiceGroup label="Energy" value={state.traineeVibe} options={['Focused', 'Bold', 'Calm']} onChange={value => update({ traineeVibe: value })} />
-                  <fieldset><legend className="text-sm font-semibold">Training color</legend><div className="mt-2 flex gap-2">{traineeColors.map(color => <button key={color} type="button" aria-label={`Use color ${color}`} aria-pressed={state.traineeColor === color} onClick={() => update({ traineeColor: color })} className={`size-11 rounded-full border-4 ${state.traineeColor === color ? 'border-espresso' : 'border-cream'}`} style={{ backgroundColor: color }} />)}</div></fieldset>
                   <label className="inline-flex min-h-11 w-fit cursor-pointer items-center rounded-full bg-card px-4 text-sm font-semibold hover:bg-amber">Use my photo
                     <input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => handlePhoto(event.target.files?.[0])} className="sr-only" />
                   </label>
@@ -269,7 +270,7 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
         </div>
         <div className="flex items-center justify-between gap-3 pb-2">
           <button type="button" onClick={() => step ? setStep(step - 1) : onExit()} className="min-h-12 rounded-full bg-card px-5 text-sm font-semibold">{step ? 'Back' : 'Exit'}</button>
-          <button type="button" disabled={step === 0 && !state.name.trim() || step === 2 && !state.days.length} onClick={() => step < 4 ? setStep(step + 1) : update({ onboarded: true, traineeName: state.traineeName.trim() || `${state.name}'s trainee` })} className="inline-flex min-h-12 items-center gap-3 rounded-full bg-espresso px-6 text-sm font-semibold text-cream disabled:bg-card disabled:text-accent">{step === 4 ? 'Meet my team' : 'Continue'} <Icon name="arrow" size={17} /></button>
+          <button type="button" disabled={step === 0 && !state.name.trim() || step === 2 && !state.days.length} onClick={() => step < 4 ? setStep(step + 1) : update({ onboarded: true, traineeName: state.traineeName.trim() || (state.name.trim() ? `${state.name.trim()}’s trainee` : 'Your trainee') })} className="inline-flex min-h-12 items-center gap-3 rounded-full bg-espresso px-6 text-sm font-semibold text-cream disabled:bg-card disabled:text-accent">{step === 4 ? 'Meet my team' : 'Continue'} <Icon name="arrow" size={17} /></button>
         </div>
       </div>
     </div>
@@ -329,7 +330,7 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
         <div className="grid gap-5 lg:grid-cols-[0.82fr_1.18fr]">
           <section className="relative overflow-hidden rounded-2xl bg-espresso p-5 text-cream sm:p-7">
             <div className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold text-amber">Stage {traineeStageIndex + 1} of 4</p><h2 className="mt-1 text-3xl font-medium tracking-[-0.04em]">{state.traineeName}</h2></div><span className="rounded-full bg-cream/10 px-3 py-2 text-xs font-bold">{state.traineeVibe}</span></div>
-            <TraineeCharacter name={state.traineeName} photo={state.traineePhoto} color={state.traineeColor} stage={traineeStageIndex} variant="full" className="mx-auto mt-5 h-[360px] w-full max-w-[280px] motion-safe:animate-arrive" />
+            <TraineeLook name={state.traineeName} appearance={look} className="mx-auto mt-5 w-full max-w-[240px]" />
             <div className="mt-5">
               <div className="flex justify-between text-xs font-semibold"><span>{traineeStage.name}</span><span>{nextTraineeStage ? `${traineeScore}/${nextTraineeStage.threshold}` : 'Top stage'}</span></div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-cream/15"><div className="h-full rounded-full bg-amber transition-[width] duration-700 ease-fluid" style={{ width: `${nextTraineeStage ? Math.min(100, traineeScore / nextTraineeStage.threshold * 100) : 100}%` }} /></div>
@@ -350,8 +351,8 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
             <section className="rounded-2xl bg-cream p-5 sm:p-7">
               <p className="text-sm font-semibold text-accent">Training kit</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{['Starter tee', 'Wrist wraps', 'Dumbbells', 'Gold badge'].map((item, index) => <article key={item} className={`rounded-xl p-3 ${index <= traineeStageIndex ? 'bg-amber' : 'bg-card text-accent'}`}><span className="text-xs font-bold">{index <= traineeStageIndex ? 'Unlocked' : `Stage ${index + 1}`}</span><p className="mt-5 text-sm font-semibold">{item}</p></article>)}</div>
             </section>
-            <section className="rounded-2xl bg-amber p-5 sm:p-7">
-              <div className="grid items-center gap-5 sm:grid-cols-[1fr_auto]"><div><p className="text-sm font-semibold">Customize your trainee</p><h2 className="mt-1 text-2xl font-medium">Still you. More capable.</h2><p className="mt-2 text-sm leading-relaxed">Appearance is yours. Progress comes only from showing up, never weight or measurements.</p></div><div className="flex flex-wrap gap-2">{traineeColors.map(color => <button key={color} type="button" aria-label={`Use color ${color}`} aria-pressed={state.traineeColor === color} onClick={() => update({ traineeColor: color })} className={`size-11 rounded-full border-4 ${state.traineeColor === color ? 'border-espresso' : 'border-cream'}`} style={{ backgroundColor: color }} />)}</div></div>
+            <section className="order-first rounded-2xl bg-cream p-5 sm:p-7">
+              <h2 className="mb-4 text-2xl font-medium">Customize your trainee</h2><TraineeLookControls appearance={look} onChange={updateLook} />
               <div className="mt-4 flex flex-wrap gap-2"><label className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-espresso px-4 text-sm font-semibold text-cream">Use my photo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => handlePhoto(event.target.files?.[0])} className="sr-only" /></label>{state.traineePhoto && <button type="button" onClick={() => update({ traineePhoto: '' })} className="min-h-11 rounded-full bg-cream px-4 text-sm font-semibold">Remove photo</button>}</div>
               {photoError && <p role="alert" className="mt-2 text-sm font-semibold">{photoError}</p>}
             </section>
@@ -366,7 +367,7 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
         <div className="mt-5 rounded-2xl bg-espresso p-6 text-cream sm:p-8"><p className="text-sm font-semibold text-amber">Four-week consistency</p><div className="mt-8 flex h-48 items-end gap-3">{[42, 63, 55, 82, 70, 91, 76, 100].map((height, index) => <div key={index} className="group flex h-full flex-1 items-end"><div className="w-full rounded-t-lg bg-amber/80 transition-[height,background-color] duration-700 ease-fluid hover:bg-amber" style={{ height: `${height}%` }} /></div>)}</div><div className="mt-3 flex justify-between text-xs text-cream/70"><span>Four weeks ago</span><span>This week</span></div></div>
         <section className="mt-5 overflow-hidden rounded-2xl bg-cream p-5 sm:p-8">
           <div className="grid items-center gap-7 sm:grid-cols-[190px_1fr]">
-            <TraineeCharacter name={state.traineeName} photo={state.traineePhoto} color={state.traineeColor} stage={traineeStageIndex} variant="full" className="mx-auto h-64 w-48" />
+            <TraineeLook name={state.traineeName} appearance={look} className="mx-auto w-full max-w-[190px]" />
             <div><p className="text-sm font-semibold text-accent">{state.traineeName} · Stage {traineeStageIndex + 1}</p><h2 className="mt-1 text-3xl font-medium tracking-[-0.04em]">{traineeStage.name}</h2><p className="mt-3 max-w-xl text-sm leading-relaxed text-accent">{traineeStage.note} Your trainee never loses a stage when life gets busy.</p>{nextTraineeStage ? <p className="mt-4 rounded-xl bg-card p-3 text-sm font-semibold">{nextTraineeStage.threshold - traineeScore} more logged {nextTraineeStage.threshold - traineeScore === 1 ? 'session' : 'sessions'} to unlock “{nextTraineeStage.name}”.</p> : <p className="mt-4 rounded-xl bg-amber p-3 text-sm font-semibold">Every new milestone now unlocks training-kit upgrades.</p>}</div>
           </div>
           <ol className="mt-7 grid grid-cols-4 gap-2">{traineeStages.map((stage, index) => <li key={stage.name} className={`rounded-xl p-3 text-center text-xs font-semibold sm:text-sm ${index <= traineeStageIndex ? 'bg-amber' : 'bg-card text-accent'}`}><span className="block text-lg">{index < traineeStageIndex ? '✓' : `0${index + 1}`}</span><span className="mt-1 block">{stage.name}</span></li>)}</ol>
@@ -381,10 +382,9 @@ export default function ProductDemo({ onExit, startAtTrainee = false }: { onExit
 
       {tab === 'Coach' && <ProductSection eyebrow="Coach builder" title="A coach you’ll actually listen to.">
         <div className="grid gap-5 lg:grid-cols-[0.8fr_1fr]">
-          <div className="relative min-h-96 overflow-hidden rounded-2xl" style={{ backgroundColor: characterBackgroundFor(coach.image) }}><img src={coach.image} alt="" className="absolute inset-0 size-full object-contain transition-all duration-700 ease-fluid" style={{ backgroundColor: characterBackgroundFor(coach.image) }} /><div className="absolute inset-x-3 bottom-3 rounded-xl bg-[#21170f]/80 p-5 text-cream backdrop-blur-xl"><p className="text-sm font-semibold text-amber">{state.customCoach ? 'Custom concept' : coach.role}</p><h2 className="mt-1 text-4xl font-medium tracking-[-0.04em]">{coachName}</h2><p className="mt-2 text-sm">{state.tone} coaching</p></div></div>
+          <div className="lg:col-span-2"><CoachPicker name={coach.name} tone={state.tone} onChoose={(item, index) => update({ coach: index, coachName: item.name, customCoach: '' })} onTone={tone => update({ tone })} /></div>
           <div className="rounded-2xl bg-cream p-5 sm:p-7">
-            <ChoiceGroup label="Character" value={state.customCoach || coach.name} options={primaryCoaches.map(item => item.name)} onChange={value => update({ coach: primaryCoaches.findIndex(item => item.name === value), customCoach: '' })} />
-            <ChoiceGroup label="Voice" value={state.tone} options={['Supportive', 'Technical', 'Direct']} onChange={value => update({ tone: value as CoachTone })} />
+            {state.customCoach && <p className="text-sm font-bold">{state.customCoach} · {coachingVoices[state.tone].label}</p>}
             <form className="mt-6 grid gap-2" onSubmit={event => { event.preventDefault(); if (customDraft.trim()) update({ customCoach: customDraft.trim() }) }}>
               <label htmlFor="product-custom-coach" className="text-sm font-semibold">Build your own character concept</label>
               <input id="product-custom-coach" value={customDraft} onChange={event => setCustomDraft(event.target.value)} placeholder="e.g., Nova, a calm space captain" maxLength={48} className="min-h-12 rounded-xl bg-card px-4" />
